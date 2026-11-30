@@ -45,7 +45,7 @@ Two deployments, same role (`roles/pihole`), different `pihole_network_type`:
 
 **pihole2 / Pi (bridge mode):** Three containers (one per VLAN) using podman port publishing with per-IP binding (`192.168.1.251:53`, `10.47.2.251:53`, `10.47.3.251:53`). No macvlan needed. Requires `FTLCONF_dns_listeningMode: all` since clients arrive with their original source IP after DNAT. Configured via `group_vars/pi/vars.yml`.
 
-TLS cert files are parameterized via `pihole_tls_cert_file` / `pihole_tls_key_file` (defaults: `pihole.crt` / `pihole.key`). The Pi overrides these to `pihole2.crt` / `pihole2.key`.
+TLS: every pihole container mounts `pihole_cert_dest` (`/var/lab/certs/PiHole.pem`, chain then key) as `/etc/pihole/tls.pem`. ACME writes that file (an `acme_targets` `pem` entry: `roles/acme` on lab, `roles/acme-client` on pihole2); the role has no static fallback.
 
 ## Unbound container
 
@@ -131,10 +131,6 @@ Each host pulls the bundle; lab never connects out, and the Cloudflare token sta
 - `acme-fetch.timer` (03:00 daily, after lab's renewal check) runs `/usr/local/sbin/acme-fetch`. The script rejects a bundle with a missing part, an expired certificate, or a key that doesn't match. It then deploys to that host's `acme_targets` in the same format as on lab.
 
 Run `lab.yml --tags acme` (which creates the account and export) before a host's `acme-client` role. Targets are in `group_vars/pi/vars.yml` and `group_vars/unifi/vars.yml`. On a client a target may set `hook` instead of (or as well as) `unit`: a command run once after its files change. unifi uses `/usr/local/sbin/unifi-install-cert` (from the `unifi` role), which `podman cp`s the certificate into the rootless `uosserver` container and restarts it. It overwrites the files of the certificate UniFi OS actually serves: the one named by `activeCertId` in `/data/unifi-core/config/settings.yaml` (a certificate uploaded in the UI), or the built-in `unifi-core.crt` if none is active. UniFi regenerates `unifi-core.crt` at startup, so writing only that file has no effect while an uploaded certificate is active.
-
-## CA certificate
-
-Being replaced by the ACME certificate above. `files/marisol.crt` (playbook-level) is the shared internal CA cert. Roles reference it as `src: marisol.crt` (copy module) or `lookup('file', playbook_dir + '/files/marisol.crt')` (pihole). It is deployed to the system trust store on Fedora (`update-ca-trust`), Ubuntu (`update-ca-certificates`), and Raspberry Pi OS (`update-ca-certificates`).
 
 ## Monitoring
 

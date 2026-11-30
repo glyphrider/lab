@@ -1,26 +1,4 @@
 ---
-# ── CA certificate ────────────────────────────────────────────────────────────
-
-- name: Install marisol CA certificate (Red Hat)
-  ansible.builtin.copy:
-    src: marisol.crt
-    dest: /etc/pki/ca-trust/source/anchors/marisol.crt
-    owner: root
-    group: root
-    mode: '0644'
-  notify: Update CA trust (Red Hat)
-  when: ansible_facts['os_family'] == 'RedHat'
-
-- name: Install marisol CA certificate (Debian)
-  ansible.builtin.copy:
-    src: marisol.crt
-    dest: /usr/local/share/ca-certificates/marisol.crt
-    owner: root
-    group: root
-    mode: '0644'
-  notify: Update CA trust (Debian)
-  when: ansible_facts['os_family'] == 'Debian'
-
 # ── Power-on after AC loss (Mac mini) ─────────────────────────────────────────
 # Clears AFTERG3_EN (bit 0 of GEN_PMCON_3 on the LPC bridge) so the machine
 # powers on when AC is restored. Reapplied at every boot because the value can

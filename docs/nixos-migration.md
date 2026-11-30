@@ -92,7 +92,7 @@ Twelve of the 15 roles in the lab play map directly onto NixOS options. Most of 
 
 | Role | NixOS replacement | Module | Effort | Notes |
 | --- | --- | --- | --- | --- |
-| `system-setup` | `security.pki.certificateFiles = [ ../../files/marisol.crt ]`; updates by bumping `flake.lock` | `default.nix` | Low | The CA cert is public, so a path literal is fine. Reboots after kernel updates are manual or via `system.autoUpgrade.allowReboot` |
+| `system-setup` | Updates by bumping `flake.lock` (no private CA to trust: lab services use Let's Encrypt certificates) | `default.nix` | Low | Reboots after kernel updates are manual or via `system.autoUpgrade.allowReboot` |
 | `user-setup` | `users.users.<you>` with SSH keys; `programs.tmux.extraConfig`, vim config from `_tmux.conf`/`_vimrc` | `default.nix` | Low | |
 | `bridge-networking` | `systemd.network`: netdevs `management0`, `vlan2`, `marisol0`, `vlan3`, `iot0`, `mgmt0-shim` (macvlan, 192.168.1.10); static IPs .3 on each VLAN | `networking.nix` | High | Hard-code the NIC name, which removes the keyfile-sniffing logic. Set `networking.useNetworkd = true` and disable NetworkManager |
 | `podman` | `virtualisation.podman`; `containers.registries` | `podman.nix` | Medium | Rewrite the firewalld `containers` zone and `containers-to-inet` policy as nftables masquerade for `jellyfin-br0` (172.16.1.0/24) |

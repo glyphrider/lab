@@ -1,8 +1,8 @@
 ---
 # ── Certificate ───────────────────────────────────────────────────────────────
-# Static PEM from roles/pihole/files unless pihole_cert_dest is a `pem`
-# entry in acme_targets (group_vars/lab or group_vars/pi); then ACME
-# writes it (roles/acme on lab, roles/acme-client on pihole2).
+# pihole_cert_dest must be a `pem` entry in acme_targets: ACME writes it
+# (roles/acme on lab, roles/acme-client on pihole2). There is no static
+# fallback.
 
 - name: Create certificate directory
   ansible.builtin.file:
@@ -12,17 +12,6 @@
     group: "{{ ansible_user }}"
     mode: '0755'
   when: pihole_tls_enabled | default(true)
-
-- name: Assemble and deploy PiHole.pem
-  ansible.builtin.copy:
-    content: "{{ lookup('file', role_path + '/files/' + pihole_tls_cert_file) }}\n{{ lookup('file', playbook_dir + '/files/marisol.crt') }}\n{{ lookup('file', role_path + '/files/' + pihole_tls_key_file) }}\n"
-    dest: "{{ pihole_cert_dest }}"
-    owner: "{{ ansible_user }}"
-    group: "{{ ansible_user }}"
-    mode: '0600'
-  when:
-    - pihole_tls_enabled | default(true)
-    - pihole_cert_dest not in (acme_targets | default([]) | map(attribute="pem", default=""))
 
 - name: Set SELinux file context policy for certificate
   community.general.sefcontext:

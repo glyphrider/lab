@@ -1,15 +1,4 @@
 ---
-# ── CA certificate ────────────────────────────────────────────────────────────
-
-- name: Install marisol CA certificate
-  ansible.builtin.copy:
-    src: marisol.crt
-    dest: /usr/local/share/ca-certificates/marisol.crt
-    owner: root
-    group: root
-    mode: '0644'
-  notify: Update CA certificates
-
 - name: Set hostname
   ansible.builtin.hostname:
     name: pihole2

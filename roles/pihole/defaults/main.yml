@@ -4,8 +4,6 @@ pihole_cert_dest:     /var/lab/certs/PiHole.pem
 pihole_tz:            US/Eastern
 pihole_network_type:  macvlan
 pihole_tls_enabled:   true
-pihole_tls_cert_file: pihole.crt
-pihole_tls_key_file:  pihole.key
 pihole_compose_bin:   /usr/bin/podman-compose
 
 pihole_instances:
