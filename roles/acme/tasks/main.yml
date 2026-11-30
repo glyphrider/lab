@@ -26,6 +26,43 @@
     mode: '0600'
   no_log: true
 
+# ── Exports for other hosts ───────────────────────────────────────────────────
+# Each client's key goes into this account's authorized_keys (added by
+# roles/acme-client) with a forced command that cats only the bundle.
+# The account has no password, so SSH keys are the only way in.
+
+- name: Create certificate sync account
+  ansible.builtin.user:
+    name: "{{ acme_sync_user }}"
+    system: true
+    create_home: true
+    home: /home/{{ acme_sync_user }}
+    shell: /bin/sh  # sshd runs the forced command through the login shell
+    password: '!'
+    comment: Fetches exported ACME certificates
+  when: acme_export
+
+- name: Create sync account SSH directory
+  ansible.builtin.file:
+    path: /home/{{ acme_sync_user }}/.ssh
+    state: directory
+    owner: "{{ acme_sync_user }}"
+    group: "{{ acme_sync_user }}"
+    mode: '0700'
+    setype: ssh_home_t  # authorized_keys inherits it; sshd can't read it otherwise
+  when: acme_export
+
+- name: Create export directory
+  ansible.builtin.file:
+    path: "{{ acme_export_dir }}"
+    state: directory
+    owner: root
+    group: "{{ acme_sync_user }}"
+    mode: '0750'
+  when: acme_export
+
+# ── Scripts and timer ─────────────────────────────────────────────────────────
+
 - name: Install ACME scripts
   ansible.builtin.template:
     src: "{{ item }}.sh.j2"

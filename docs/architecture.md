@@ -119,7 +119,18 @@ The `acme` role (lab only) uses lego in a container to issue one Let's Encrypt c
 
 - Propagation checks use `1.1.1.1`, because the lab resolvers serve `lab_domain` as a static local zone and never see the challenge TXT records.
 - `acme_staging` (default true) selects the Let's Encrypt staging server. Staging and production keep separate data directories under `/var/lab/acme`, so switching triggers a fresh issuance.
-- The Cloudflare token can edit every record in the zone (Cloudflare can't scope it more narrowly), so only lab holds it. pihole2 and unifi will get the certificate pushed from lab.
+- The Cloudflare token can edit every record in the zone (Cloudflare can't scope it more narrowly), so only lab holds it.
+
+**Other hosts (pihole2).** Other hosts use the same wildcard certificate. A separate certificate per host would put each hostname in the public Certificate Transparency logs, and on this internal network the shared key was judged not worth that. With `acme_export: true`, `acme-deploy` also writes the bundle to `/var/lab/acme-export/lab.pem` (chain then key, `root:acme-sync` 0640).
+
+Each host pulls the bundle; lab never connects out, and the Cloudflare token stays on lab:
+
+- The `acme-client` role generates an SSH key on the host (`/etc/acme-client/id_ed25519`).
+- It adds that key to the `acme-sync` account on lab with `restrict,command="cat /var/lab/acme-export/lab.pem"`, so the key can read that one file and nothing else.
+- It pins lab's SSH host key, read from lab itself.
+- `acme-fetch.timer` (03:00 daily, after lab's renewal check) runs `/usr/local/sbin/acme-fetch`. The script rejects a bundle with a missing part, an expired certificate, or a key that doesn't match. It then deploys to that host's `acme_targets` in the same format as on lab.
+
+Run `lab.yml --tags acme` (which creates the account and export) before a host's `acme-client` role. pihole2's targets are in `group_vars/pi/vars.yml`.
 
 ## CA certificate
 

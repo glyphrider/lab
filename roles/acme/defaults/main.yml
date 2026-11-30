@@ -35,3 +35,11 @@ acme_key_path:  "{{ acme_data_dir }}/certificates/{{ acme_domains[0] }}.key"
 #                      someone else
 #   unit             — systemd unit restarted when the files change
 acme_targets: []
+
+# Share the certificate with other hosts. acme-deploy writes
+# <acme_export_dir>/lab.pem (chain + key), and each host fetches it over SSH
+# as acme_sync_user with a key that can only read that one file (see
+# roles/acme-client). The Cloudflare token never leaves lab.
+acme_export:     false
+acme_export_dir: /var/lab/acme-export
+acme_sync_user:  acme-sync

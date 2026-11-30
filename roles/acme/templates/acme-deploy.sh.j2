@@ -1,37 +1,43 @@
 #!/bin/bash
 # {{ ansible_managed }}
-# Copy the lab certificate to each service that uses it, and restart the
-# services whose files changed. Prints "deployed <path>" per changed file.
+# Copy the lab certificate to each service that uses it, restart the
+# services whose files changed, and refresh the export bundle that other
+# hosts fetch. Prints "deployed <path>" per changed file.
 set -euo pipefail
 
 cert={{ acme_cert_path }}
 key={{ acme_key_path }}
 restart=()
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
-deploy() { # src dest mode owner unit
+deploy() { # src dest mode owner group unit
   if ! cmp -s "$1" "$2"; then
-    install -D -m "$3" -o "$4" -g "$4" "$1" "$2"
+    install -D -m "$3" -o "$4" -g "$5" "$1" "$2"
     if command -v selinuxenabled >/dev/null && selinuxenabled; then
       restorecon "$2"
     fi
     echo "deployed $2"
-    restart+=("$5")
+    if [ -n "$6" ]; then restart+=("$6"); fi
   fi
 }
 
-pem=$(mktemp)
-trap 'rm -f "$pem"' EXIT
-cat "$cert" "$key" > "$pem"
+cat "$cert" "$key" > "$work/lab.pem"
 
 {% for t in acme_targets %}
 # {{ t.name }}
 {% if t.pem is defined %}
-deploy "$pem"  {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+deploy "$work/lab.pem" {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.owner }} {{ t.unit }}
 {% else %}
-deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.unit }}
-deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.owner }} {{ t.unit }}
+deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.owner }} {{ t.unit }}
 {% endif %}
 {% endfor %}
+{% if acme_export %}
+
+# Export for other hosts (roles/acme-client)
+deploy "$work/lab.pem" {{ acme_export_dir }}/lab.pem 0640 root {{ acme_sync_user }} ""
+{% endif %}
 
 for unit in $(printf '%s\n' "${restart[@]}" | sort -u); do
   systemctl try-restart "$unit"

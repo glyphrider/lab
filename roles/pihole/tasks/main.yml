@@ -1,8 +1,8 @@
 ---
 # ── Certificate ───────────────────────────────────────────────────────────────
 # Static PEM from roles/pihole/files unless pihole_cert_dest is a `pem`
-# entry in acme_targets (lab: group_vars/lab/vars.yml); then the acme role
-# writes it. pihole2 still uses the static file.
+# entry in acme_targets (group_vars/lab or group_vars/pi); then ACME
+# writes it (roles/acme on lab, roles/acme-client on pihole2).
 
 - name: Create certificate directory
   ansible.builtin.file:

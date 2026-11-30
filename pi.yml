@@ -7,6 +7,7 @@
     - { role: system-setup,  tags: system-setup }
     - { role: rpi-network,   tags: rpi-network }
     - { role: podman,      tags: podman }
+    - { role: acme-client,   tags: acme-client }
     - { role: unbound-container, tags: unbound-container }
     - { role: pihole,        tags: pihole }
     - { role: node-exporter, tags: node-exporter }

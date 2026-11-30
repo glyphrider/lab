@@ -28,3 +28,7 @@ acme_targets:
     pem:      /var/lab/certs/PiHole.pem
     owner:    "{{ ansible_user }}"
     unit:     pihole
+
+# Share the certificate with other hosts (pihole2), which fetch it over SSH
+# (roles/acme-client).
+acme_export: true

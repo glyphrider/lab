@@ -1,0 +1,100 @@
+---
+- name: Create ACME client directory
+  ansible.builtin.file:
+    path: "{{ acme_client_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Generate SSH key for fetching the certificate
+  ansible.builtin.command: >-
+    ssh-keygen -q -t ed25519 -N ''
+    -C 'acme-client@{{ inventory_hostname }}'
+    -f {{ acme_client_dir }}/id_ed25519
+  args:
+    creates: "{{ acme_client_dir }}/id_ed25519"
+
+- name: Read SSH public key
+  ansible.builtin.slurp:
+    src: "{{ acme_client_dir }}/id_ed25519.pub"
+  register: _acme_client_pubkey
+
+# Forced command + restrict: the key can only read the bundle — no
+# shell, no forwarding, no pty.
+- name: Authorize the key on lab to read the certificate bundle only
+  ansible.posix.authorized_key:
+    user: "{{ acme_sync_user }}"
+    key: "{{ _acme_client_pubkey.content | b64decode | trim }}"
+    key_options: 'restrict,command="cat {{ acme_export_dir }}/lab.pem"'
+    manage_dir: false  # roles/acme creates it with the right SELinux type
+  delegate_to: "{{ acme_client_server_host }}"
+
+# Pin lab's host key from lab itself rather than trusting first contact.
+- name: Read lab's SSH host key
+  ansible.builtin.slurp:
+    src: /etc/ssh/ssh_host_ed25519_key.pub
+  delegate_to: "{{ acme_client_server_host }}"
+  register: _acme_server_hostkey
+
+- name: Pin lab's SSH host key
+  ansible.builtin.copy:
+    content: "{{ acme_client_server }} {{ (_acme_server_hostkey.content | b64decode).split()[:2] | join(' ') }}\n"
+    dest: "{{ acme_client_dir }}/known_hosts"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install acme-fetch
+  ansible.builtin.template:
+    src: acme-fetch.sh.j2
+    dest: /usr/local/sbin/acme-fetch
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Install certificate fetch service and timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/{{ item.name }}
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - name: acme-fetch.service
+      content: |
+        [Unit]
+        Description=Fetch the lab TLS certificate
+        Wants=network-online.target
+        After=network-online.target
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/acme-fetch
+    # Lab checks for renewal daily at midnight (+ up to 1h); fetch after.
+    - name: acme-fetch.timer
+      content: |
+        [Unit]
+        Description=Daily TLS certificate fetch from lab
+
+        [Timer]
+        OnCalendar=*-*-* 03:00:00
+        RandomizedDelaySec=1h
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Enable certificate fetch timer
+  ansible.builtin.systemd:
+    name: acme-fetch.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Fetch and deploy certificate
+  ansible.builtin.command: /usr/local/sbin/acme-fetch
+  register: _acme_fetch
+  changed_when: _acme_fetch.stdout | length > 0

@@ -1,0 +1,15 @@
+---
+# Fetches the lab certificate, which roles/acme issues and exports
+# (acme_export) on lab, where the Cloudflare token stays. This host holds an SSH
+# key that can read the exported bundle; lab gets no access to this host.
+
+acme_client_server_host: lab  # inventory name; tasks are delegated to it
+acme_client_server: "{{ hostvars[acme_client_server_host].ansible_host }}"
+acme_client_dir: /etc/acme-client
+
+# Must match roles/acme.
+acme_sync_user:  acme-sync
+acme_export_dir: /var/lab/acme-export
+
+# Where the certificate goes on this host; same format as roles/acme.
+acme_targets: []

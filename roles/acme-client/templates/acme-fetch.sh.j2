@@ -1,0 +1,70 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Fetch the lab certificate bundle, check it, and copy it to
+# each service that uses it, restarting those whose files changed. The SSH
+# key can only read {{ acme_export_dir }}/lab.pem on lab
+# (forced command). Prints "deployed <path>" per changed file.
+set -euo pipefail
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+ssh -T \
+  -i {{ acme_client_dir }}/id_ed25519 \
+  -o IdentitiesOnly=yes \
+  -o BatchMode=yes \
+  -o StrictHostKeyChecking=yes \
+  -o UserKnownHostsFile={{ acme_client_dir }}/known_hosts \
+  {{ acme_sync_user }}@{{ acme_client_server }} > "$work/bundle.pem"
+
+# Split into the chain and the key.
+awk -v dir="$work" '
+  /^-----BEGIN CERTIFICATE-----/   { out = dir "/cert.pem" }
+  /^-----BEGIN .*PRIVATE KEY-----/ { out = dir "/key.pem" }
+  out                              { print > out }
+  /^-----END /                     { out = "" }
+' "$work/bundle.pem"
+cert=$work/cert.pem
+key=$work/key.pem
+
+# Refuse anything that would break the services: a missing part, an
+# expired certificate, or a key that doesn't belong to the certificate.
+if [ ! -s "$cert" ] || [ ! -s "$key" ]; then
+  echo "acme-fetch: incomplete bundle from lab" >&2; exit 1
+fi
+if ! openssl x509 -in "$cert" -noout -checkend 0 >/dev/null; then
+  echo "acme-fetch: certificate from lab has expired" >&2; exit 1
+fi
+cert_pub=$(openssl x509 -in "$cert" -noout -pubkey | openssl pkey -pubin -outform DER | sha256sum)
+key_pub=$(openssl pkey -in "$key" -pubout -outform DER | sha256sum)
+if [ "$cert_pub" != "$key_pub" ]; then
+  echo "acme-fetch: key does not match certificate" >&2; exit 1
+fi
+cat "$cert" "$key" > "$work/full.pem"
+
+restart=()
+deploy() { # src dest mode owner unit
+  if ! cmp -s "$1" "$2"; then
+    install -D -m "$3" -o "$4" -g "$4" "$1" "$2"
+    if command -v selinuxenabled >/dev/null && selinuxenabled; then
+      restorecon "$2"
+    fi
+    echo "deployed $2"
+    restart+=("$5")
+  fi
+}
+
+{% for t in acme_targets %}
+# {{ t.name }}
+{% if t.pem is defined %}
+deploy "$work/full.pem" {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+{% else %}
+deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.unit }}
+deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+{% endif %}
+{% endfor %}
+
+for unit in $(printf '%s\n' "${restart[@]}" | sort -u); do
+  systemctl try-restart "$unit"
+  echo "restarted $unit"
+done
