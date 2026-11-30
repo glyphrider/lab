@@ -115,7 +115,7 @@ Each compose stack in `/var/lab/compose/` (pihole, unbound, monitoring, jellyfin
 
 ## ACME certificate
 
-The `acme` role (lab only) uses lego in a container to issue one Let's Encrypt certificate for `lab_domain` and `*.lab_domain` (`home.westbathdigital.com`) with DNS-01 challenges against Cloudflare. `acme-renew.timer` runs `/usr/local/sbin/acme-renew` daily; lego v5's `run` renews only when due. The script then runs `acme-deploy`, which copies the certificate and key to every entry in `acme_targets` (`group_vars/lab/vars.yml`) whose files differ, and restarts that entry's systemd unit. A role whose certificate is in `acme_targets` skips copying its static certificate (see `roles/monitoring/tasks/main.yml`).
+The `acme` role (lab only) uses lego in a container to issue one Let's Encrypt certificate for `lab_domain` and `*.lab_domain` (`home.westbathdigital.com`) with DNS-01 challenges against Cloudflare. `acme-renew.timer` runs `/usr/local/sbin/acme-renew` daily; lego v5's `run` renews only when due. The script then runs `acme-deploy`, which copies the certificate and key to every entry in `acme_targets` (`group_vars/lab/vars.yml`) whose files differ, and restarts that entry's systemd unit. The service roles (monitoring, jellyfin, pihole) ship no certificates of their own; they mount the files ACME writes, so `acme` runs before them in `lab.yml`.
 
 - Propagation checks use `1.1.1.1`, because the lab resolvers serve `lab_domain` as a static local zone and never see the challenge TXT records.
 - `acme_staging` (default true) selects the Let's Encrypt staging server. Staging and production keep separate data directories under `/var/lab/acme`, so switching triggers a fresh issuance.

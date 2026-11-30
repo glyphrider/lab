@@ -1,7 +1,7 @@
 ---
 # ── Certificates ──────────────────────────────────────────────────────────────
-# Static files from roles/jellyfin/files until jellyfin is listed in
-# acme_targets (group_vars/lab/vars.yml); then the acme role writes them.
+# The certificate and key are written by roles/acme (jellyfin is an
+# acme_targets entry in group_vars/lab/vars.yml), which runs earlier.
 
 - name: Create certificate directory
   ansible.builtin.file:
@@ -10,18 +10,6 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: '0755'
-
-- name: Copy jellyfin certificate and key
-  ansible.builtin.copy:
-    src: "{{ item.src }}"
-    dest: "{{ jellyfin_cert_dir }}/{{ item.dest }}"
-    owner: "{{ ansible_user }}"
-    group: "{{ ansible_user }}"
-    mode: '0600'
-  loop:
-    - { src: jellyfin.crt, dest: jellyfin.crt }
-    - { src: jellyfin.key, dest: jellyfin.key }
-  when: (jellyfin_cert_dir ~ "/jellyfin.crt") not in (acme_targets | default([]) | map(attribute="cert", default=""))
 
 - name: Set SELinux file context policy for certificates
   community.general.sefcontext:

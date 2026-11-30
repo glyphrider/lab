@@ -41,9 +41,10 @@
 
 # ── Certificate ───────────────────────────────────────────────────────────────
 
-# Staged in a persistent directory (not /tmp) so a reboot doesn't make the
-# copy look changed and trigger a needless container restart.  Must be
-# readable by uosserver, since podman cp runs as that user.
+# acme-fetch (roles/acme-client) stages the certificate here and runs
+# unifi-install-cert after it changes. Persistent (not /tmp) so a reboot
+# doesn't make it look changed. Must be readable by uosserver, since podman
+# cp runs as that user.
 
 - name: Create certificate staging directory
   ansible.builtin.file:
@@ -62,24 +63,8 @@
     mode: '0750'
   register: _install_script
 
-# Static files from roles/unifi/files until the staged certificate is in
-# acme_targets (group_vars/unifi/vars.yml); then acme-fetch (roles/acme-client)
-# writes it and runs unifi-install-cert itself.
-- name: Copy certificate files to VM
-  ansible.builtin.copy:
-    src: "{{ item.src }}"
-    dest: "{{ unifi_cert_dir }}/{{ item.dest }}"
-    owner: uosserver
-    group: uosserver
-    mode: "{{ item.mode }}"
-  loop:
-    - { src: unifi.crt, dest: unifi-core.crt, mode: '0644' }
-    - { src: unifi.key, dest: unifi-core.key, mode: '0600' }
-  register: _certs
-  when: (unifi_cert_dir ~ "/unifi-core.crt") not in (acme_targets | default([]) | map(attribute="cert", default=""))
-
-# Also when the script changes, so a fix to it reaches the running container
+# When the script changes, so a fix to it reaches the running container
 # without waiting for the next renewal.
 - name: Install certificate into container
   ansible.builtin.command: /usr/local/sbin/unifi-install-cert
-  when: _certs.changed or _install_script.changed
+  when: _install_script.changed

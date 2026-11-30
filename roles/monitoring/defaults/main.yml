@@ -4,8 +4,6 @@ monitoring_compose_bin:  /usr/bin/podman-compose
 
 grafana_ip:       192.168.1.7
 grafana_domain:   "grafana.{{ lab_domain }}"
-grafana_cert_src: grafana.crt
-grafana_key_src:  grafana.key
 grafana_cert_dest: /var/lab/certs/grafana.crt
 grafana_key_dest:  /var/lab/certs/grafana.key
 grafana_provisioning_dir: /var/lab/conf/grafana/provisioning/datasources
