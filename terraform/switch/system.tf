@@ -1,6 +1,6 @@
 resource "iosxe_system" "this" {
   hostname              = "switch"
-  ip_domain_name        = "marisol.home"
+  ip_domain_name        = "home.westbathdigital.com"
   ip_default_gateway    = "192.168.1.1"
 }
 

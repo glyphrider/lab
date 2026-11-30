@@ -31,6 +31,12 @@ resource "libvirt_cloudinit_disk" "init" {
   pool           = "default"
   user_data      = file("${path.module}/user-data.yml")
   network_config = file("${path.module}/network-config.yml")
+
+  # cloud-init only runs at first boot, so a user-data change would replace
+  # this disk and with it the VM. Edits apply to rebuilt VMs only.
+  lifecycle {
+    ignore_changes = all
+  }
 }
 
 resource "libvirt_domain" "{{ vm_name }}" {

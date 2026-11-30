@@ -1,5 +1,5 @@
 ---
-# IP, not nas.marisol.home: DNS for the marisol view is served by containers on
+# IP, not the nas hostname: DNS for the marisol view is served by containers on
 # this host, which start after the fstab mounts at boot, so a hostname here
 # fails to resolve and the mounts never come up.
 nfs_server: 192.168.1.4
