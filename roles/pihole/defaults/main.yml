@@ -15,8 +15,8 @@ pihole_instances:
     upstream2: 192.168.1.254
     network:   lab-management0-macvlan
     mcs:       c101,c201
-    hostname:  pihole.marisol.home
-    domain:    pihole.marisol.home
+    hostname:  "pihole.{{ lab_domain }}"
+    domain:    "pihole.{{ lab_domain }}"
 
   - name:      pihole-marisol
     ip:        10.47.2.5
@@ -24,8 +24,8 @@ pihole_instances:
     upstream2: 10.47.2.254
     network:   lab-marisol0-macvlan
     mcs:       c102,c202
-    hostname:  pihole-marisol.marisol.home
-    domain:    pihole.marisol.home
+    hostname:  "pihole-marisol.{{ lab_domain }}"
+    domain:    "pihole.{{ lab_domain }}"
 
   - name:      pihole-iot
     ip:        10.47.3.5
@@ -33,5 +33,5 @@ pihole_instances:
     upstream2: 10.47.3.254
     network:   lab-iot0-macvlan
     mcs:       c103,c203
-    hostname:  pihole-iot.marisol.home
-    domain:    pihole.marisol.home
+    hostname:  "pihole-iot.{{ lab_domain }}"
+    domain:    "pihole.{{ lab_domain }}"

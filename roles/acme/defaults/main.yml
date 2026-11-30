@@ -26,9 +26,12 @@ acme_cert_path: "{{ acme_data_dir }}/certificates/{{ acme_domains[0] }}.crt"
 acme_key_path:  "{{ acme_data_dir }}/certificates/{{ acme_domains[0] }}.key"
 
 # Services that use the certificate. Each entry:
-#   name, cert, key  — destination paths on lab
-#   owner            — owner and group of both files
-#   key_mode         — default 0600; use 0644 when a container's non-root
-#                      user must read a key owned by someone else
+#   name
+#   cert, key        — destination paths on lab, or instead:
+#   pem              — one file holding the chain followed by the key
+#   owner            — owner and group of the files
+#   key_mode         — mode of the key (or pem); default 0600. Use 0644 when
+#                      a container's non-root user must read a file owned by
+#                      someone else
 #   unit             — systemd unit restarted when the files change
 acme_targets: []

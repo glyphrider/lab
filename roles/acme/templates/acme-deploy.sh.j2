@@ -19,10 +19,18 @@ deploy() { # src dest mode owner unit
   fi
 }
 
+pem=$(mktemp)
+trap 'rm -f "$pem"' EXIT
+cat "$cert" "$key" > "$pem"
+
 {% for t in acme_targets %}
 # {{ t.name }}
+{% if t.pem is defined %}
+deploy "$pem"  {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+{% else %}
 deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.unit }}
 deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+{% endif %}
 {% endfor %}
 
 for unit in $(printf '%s\n' "${restart[@]}" | sort -u); do

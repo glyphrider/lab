@@ -21,7 +21,7 @@
   loop:
     - { src: jellyfin.crt, dest: jellyfin.crt }
     - { src: jellyfin.key, dest: jellyfin.key }
-  when: (jellyfin_cert_dir ~ "/jellyfin.crt") not in (acme_targets | default([]) | map(attribute="cert"))
+  when: (jellyfin_cert_dir ~ "/jellyfin.crt") not in (acme_targets | default([]) | map(attribute="cert", default=""))
 
 - name: Set SELinux file context policy for certificates
   community.general.sefcontext:

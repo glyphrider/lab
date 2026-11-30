@@ -19,7 +19,7 @@
     group: "{{ ansible_user }}"
     mode: '0644'
   notify: Restart monitoring
-  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert"))
+  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert", default=""))
 
 - name: Deploy Grafana TLS key
   ansible.builtin.copy:
@@ -29,7 +29,7 @@
     group: "{{ ansible_user }}"
     mode: '0644'
   notify: Restart monitoring
-  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert"))
+  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert", default=""))
 
 - name: Set SELinux file context for Grafana cert files
   community.general.sefcontext:

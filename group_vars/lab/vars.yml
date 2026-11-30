@@ -21,3 +21,10 @@ acme_targets:
     key:      /var/lab/certs/jellyfin.key
     owner:    "{{ ansible_user }}"
     unit:     jellyfin
+
+  - name:     pihole
+    # Must match pihole_cert_dest (roles/pihole). FTL in all three lab pihole
+    # containers reads it as /etc/pihole/tls.pem.
+    pem:      /var/lab/certs/PiHole.pem
+    owner:    "{{ ansible_user }}"
+    unit:     pihole
