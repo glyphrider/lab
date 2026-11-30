@@ -29,7 +29,6 @@ services:
       TZ: '{{ pihole_tz }}'
       FTLCONF_webserver_domain: '{{ instance.domain }}'
       FTLCONF_dns_upstreams: '{{ [instance.upstream, instance.upstream2 | default(none)] | select | join(";") }}'
-      FTLCONF_LOCAL_IPV4: '{{ instance.ip }}'
       # Reverse DNS comes from unbound's PTR records. Forward private-range
       # PTR queries to it instead of answering NXDOMAIN (dnsmasq bogus-priv);
       # unbound answers RFC 1918 reverse zones locally, so nothing leaks.
@@ -37,6 +36,11 @@ services:
       # Ignore the container's /etc/hosts: podman maps the host's IP to
       # host.containers.internal there, which would win over unbound's PTR.
       FTLCONF_misc_dnsmasq_lines: 'no-hosts'
+      # Answer blocked names with NXDOMAIN ('NX'), not the default 0.0.0.0
+      # ('NULL'). Clients connect to 0.0.0.0 as if it were themselves and hit
+      # whatever listens locally: the UniFi container reached its own
+      # self-signed web server for trace.svc.ui.com and logged TLS errors.
+      FTLCONF_dns_blocking_mode: 'NX'
 {% if pihole_network_type == 'bridge' %}
       FTLCONF_dns_listeningMode: 'all'
 {% endif %}

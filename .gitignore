@@ -10,4 +10,4 @@ terraform/**/tfplan
 terraform/**/*.tfplan
 
 # Local secrets
-CF.token
+*.token

@@ -115,10 +115,10 @@ following for `$vlan3`:
 - block port 853 (DNS over TLS)
 - optionally, block known DNS-over-HTTPS endpoints
 
-## 4. UniFi telemetry to `trace.svc.ui.com` fails TLS (maybe black-hole it)
+## 4. Confirm the UniFi `trace.svc.ui.com` TLS errors stopped
 
-The UniFi OS logs (`/data/unifi-core/logs/` inside the `uosserver`
-container) show this every ~10 minutes:
+The UniFi OS logs (`/data/unifi-core/logs/` in the `uosserver` container)
+showed this every ~10 minutes:
 
 ```
 warn: Error during metric send type="error" namespace="unifi:core:error"
@@ -126,28 +126,20 @@ request to https://trace.svc.ui.com/traces failed,
 reason: self-signed certificate in certificate chain
 ```
 
-Seen 2026-11-30 from at least 10:18 EST, before the move to ACME
-certificates, so it isn't caused by that. It is only telemetry (error and
-pressure reports to Ubiquiti); nothing else has been seen to fail.
+Cause: a pihole blocklist already blocks `trace.svc.ui.com` (Ubiquiti
+telemetry), and pihole answered blocked names with `0.0.0.0`. The UniFi VM
+resolves only through the lab pihole (`vm_dns`), so the container connected
+to 0.0.0.0, which is itself, and got its own self-signed `unifi.local`
+certificate. The telemetry was blocked all along; only the error was
+misleading.
 
-Find out why first: a "self-signed certificate in chain" from a public
-Ubiquiti endpoint means something is answering for it, or the container's
-trust store is off. From the unifi VM:
+Fix: the pihole compose template now sets
+`FTLCONF_dns_blocking_mode: 'NX'` (NXDOMAIN), so blocked names don't resolve at
+all. After applying (`lab.yml --tags pihole`, `pi.yml --tags pihole`), check:
 
 ```
-echo | openssl s_client -connect trace.svc.ui.com:443 -servername trace.svc.ui.com -showcerts
-dig trace.svc.ui.com @192.168.1.5
+dig trace.svc.ui.com @192.168.1.5     # status: NXDOMAIN, no 0.0.0.0
 ```
 
-If the endpoint itself is at fault (or we'd rather not send telemetry),
-black-hole it:
-
-- Pihole: add `trace.svc.ui.com` as an exact-match deny entry on the
-  management pihole (lab) and pihole2. Pihole domain lists live in the
-  `pihole-*-etc` volumes, not in this repo.
-- Or, in the repo and for every VLAN at once: an unbound
-  `local-zone: "trace.svc.ui.com." always_nxdomain` in both unbound
-  templates (gateway and container).
-
-Before blocking, check that UniFi remote access, updates and Site Manager
-still work. Those use other `*.ui.com` hosts, but confirm it.
+and that the UniFi log no longer shows the self-signed error (a name lookup
+failure instead is expected). Then delete this item.
