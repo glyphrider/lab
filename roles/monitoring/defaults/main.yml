@@ -3,7 +3,7 @@ monitoring_compose_path: /var/lab/compose/monitoring.yml
 monitoring_compose_bin:  /usr/bin/podman-compose
 
 grafana_ip:       192.168.1.7
-grafana_domain:   grafana.marisol.home
+grafana_domain:   "grafana.{{ lab_domain }}"
 grafana_cert_src: grafana.crt
 grafana_key_src:  grafana.key
 grafana_cert_dest: /var/lab/certs/grafana.crt
@@ -27,4 +27,4 @@ grafana_dashboards_dir:              /var/lab/conf/grafana/dashboards
 jellyfin_exporter_script: /var/lab/conf/jellyfin-exporter/jellyfin_exporter.py
 # Use the hostname, not the IP: nginx only proxies requests whose Host header
 # matches server_name; a bare-IP request hits its default site and 404s.
-jellyfin_exporter_target: http://jellyfin.marisol.home
+jellyfin_exporter_target: "http://jellyfin.{{ lab_domain }}"

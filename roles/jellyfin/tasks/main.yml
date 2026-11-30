@@ -1,5 +1,7 @@
 ---
 # ── Certificates ──────────────────────────────────────────────────────────────
+# Static files from roles/jellyfin/files until jellyfin is listed in
+# acme_targets (group_vars/lab/vars.yml); then the acme role writes them.
 
 - name: Create certificate directory
   ansible.builtin.file:
@@ -19,6 +21,7 @@
   loop:
     - { src: jellyfin.crt, dest: jellyfin.crt }
     - { src: jellyfin.key, dest: jellyfin.key }
+  when: (jellyfin_cert_dir ~ "/jellyfin.crt") not in (acme_targets | default([]) | map(attribute="cert"))
 
 - name: Set SELinux file context policy for certificates
   community.general.sefcontext:
@@ -58,7 +61,7 @@
       server {
           listen 80;
           listen 443 ssl;
-          server_name {{ jellyfin_domain }};
+          server_name {{ ([jellyfin_domain] + jellyfin_legacy_domains) | join(" ") }};
 
           ssl_certificate     /etc/nginx/ssl/jellyfin.crt;
           ssl_certificate_key /etc/nginx/ssl/jellyfin.key;

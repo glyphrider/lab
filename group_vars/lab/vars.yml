@@ -14,4 +14,10 @@ acme_targets:
     key_mode: '0644'   # the grafana container user (472) reads it
     unit:     monitoring
 
-grafana_domain: "grafana.{{ lab_domain }}"
+  - name:     jellyfin
+    # Must match jellyfin_cert_dir (roles/jellyfin). nginx's master process
+    # runs as root, so the key stays 0600.
+    cert:     /var/lab/certs/jellyfin.crt
+    key:      /var/lab/certs/jellyfin.key
+    owner:    "{{ ansible_user }}"
+    unit:     jellyfin
