@@ -1,2 +1,13 @@
 ---
 ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+
+# The lab wildcard certificate, fetched by roles/acme-client. UniFi OS reads
+# it inside its container, so instead of a unit restart the hook copies it in
+# and restarts the container.
+acme_targets:
+  - name:  unifi
+    # Must match unifi_cert_dir (roles/unifi).
+    cert:  /home/uosserver/certs/unifi-core.crt
+    key:   /home/uosserver/certs/unifi-core.key
+    owner: uosserver
+    hook:  /usr/local/sbin/unifi-install-cert

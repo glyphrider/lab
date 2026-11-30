@@ -44,6 +44,8 @@
   roles:
     - role: unifi
       tags: unifi
+    - role: acme-client
+      tags: acme-client
     - role: node-exporter
       tags: node-exporter
 

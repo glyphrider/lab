@@ -11,5 +11,7 @@ acme_client_dir: /etc/acme-client
 acme_sync_user:  acme-sync
 acme_export_dir: /var/lab/acme-export
 
-# Where the certificate goes on this host; same format as roles/acme.
+# Where the certificate goes on this host; same format as roles/acme, plus
+# an optional `hook`: a command run (once) after that target's files change,
+# for services a unit restart can't refresh. `unit` is optional here.
 acme_targets: []

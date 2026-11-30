@@ -42,29 +42,51 @@ if [ "$cert_pub" != "$key_pub" ]; then
 fi
 cat "$cert" "$key" > "$work/full.pem"
 
+# The marker records the last bundle whose restarts and hooks all succeeded.
+# If one failed (service down, hook missing), the files are already in place
+# and would look unchanged next time, so redeploy everything until the
+# marker matches.
+marker={{ acme_client_dir }}/applied.sha256
+sum=$(sha256sum < "$work/full.pem")
+force=0
+if [ "$(cat "$marker" 2>/dev/null)" != "$sum" ]; then force=1; fi
+
 restart=()
-deploy() { # src dest mode owner unit
-  if ! cmp -s "$1" "$2"; then
+hooks=()
+deploy() { # src dest mode owner unit hook
+  if [ "$force" = 1 ] || ! cmp -s "$1" "$2"; then
     install -D -m "$3" -o "$4" -g "$4" "$1" "$2"
     if command -v selinuxenabled >/dev/null && selinuxenabled; then
       restorecon "$2"
     fi
     echo "deployed $2"
-    restart+=("$5")
+    if [ -n "$5" ]; then restart+=("$5"); fi
+    if [ -n "$6" ]; then hooks+=("$6"); fi
   fi
 }
 
 {% for t in acme_targets %}
+{% set after = (t.unit | default('') | quote) ~ ' ' ~ (t.hook | default('') | quote) %}
 # {{ t.name }}
 {% if t.pem is defined %}
-deploy "$work/full.pem" {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+deploy "$work/full.pem" {{ t.pem }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ after }}
 {% else %}
-deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.unit }}
-deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ after }}
+deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ after }}
 {% endif %}
 {% endfor %}
 
-for unit in $(printf '%s\n' "${restart[@]}" | sort -u); do
+# Each unit and hook once, however many of its files changed.
+while IFS= read -r unit; do
+  [ -n "$unit" ] || continue
   systemctl try-restart "$unit"
   echo "restarted $unit"
-done
+done < <(printf '%s\n' "${restart[@]}" | sort -u)
+
+while IFS= read -r hook; do
+  [ -n "$hook" ] || continue
+  sh -c "$hook"
+  echo "ran $hook"
+done < <(printf '%s\n' "${hooks[@]}" | sort -u)
+
+echo "$sum" > "$marker"

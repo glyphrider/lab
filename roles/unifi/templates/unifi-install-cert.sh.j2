@@ -1,0 +1,35 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Copy the staged certificate from {{ unifi_cert_dir }} into the UniFi OS
+# container and restart it. Used by this role and, after a renewal, by
+# acme-fetch (roles/acme-client).
+#
+# UniFi OS serves the certificate chosen in its certificate manager:
+# settings.yaml's activeCertId names <id>.crt/.key in the config directory
+# (http/local-certs.conf points nginx at them). unifi-core.crt is only the
+# built-in fallback, which UniFi regenerates when it starts. So overwrite the
+# active certificate's files, or the fallback if none is active. The
+# certificate manager in the UI keeps showing that entry's original name and
+# expiry; what's served is the new certificate.
+#
+# Rootless podman runs as uosserver from the staging directory, since that
+# user can't read root's working directory.
+set -euo pipefail
+
+cd {{ unifi_cert_dir }}
+config=/data/unifi-core/config
+uos() { sudo -u uosserver podman "$@"; }
+
+id=$(uos exec uosserver sed -n 's/^activeCertId:[[:space:]]*//p' "$config/settings.yaml" | tr -d "\"' \r")
+if [ -z "$id" ]; then
+  name=unifi-core
+elif [[ "$id" =~ ^[0-9a-f-]+$ ]]; then
+  name=$id
+else
+  echo "unifi-install-cert: unexpected activeCertId '$id'" >&2; exit 1
+fi
+
+uos cp unifi-core.crt "uosserver:$config/$name.crt"
+uos cp unifi-core.key "uosserver:$config/$name.key"
+echo "installed as $config/$name.crt"
+uos restart uosserver
