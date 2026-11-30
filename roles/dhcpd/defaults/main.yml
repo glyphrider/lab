@@ -1,7 +1,11 @@
 ---
 dhcpd_default_lease_time: 300
 dhcpd_max_lease_time:     604800
-dhcpd_domain_name:        marisol.home
+dhcpd_domain_name:        "{{ lab_domain }}"
+# Search list for short names (option 119). marisol.home is not needed: unbound
+# serves the same records under lab_domain (unbound_alias_zones).
+dhcpd_domain_search:
+  - "{{ lab_domain }}"
 
 # Host reservations come from unbound_views[].records (mac field) and
 # dhcp_only_hosts, keyed by view/vlan — see group_vars/all/vars.yml.

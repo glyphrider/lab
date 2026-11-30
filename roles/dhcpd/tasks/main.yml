@@ -6,6 +6,7 @@
     owner: root
     group: wheel
     mode: '0644'
+    validate: dhcpd -n -c %s
   notify: Restart dhcpd
 
 - name: Ensure dhcpd is enabled and running

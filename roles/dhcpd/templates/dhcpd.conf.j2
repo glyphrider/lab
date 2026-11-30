@@ -2,6 +2,9 @@ default-lease-time {{ dhcpd_default_lease_time }};
 max-lease-time {{ dhcpd_max_lease_time }};
 
 option domain-name "{{ dhcpd_domain_name }}";
+{% if dhcpd_domain_search | default([]) %}
+option domain-search {{ dhcpd_domain_search | map("to_json") | join(", ") }};
+{% endif %}
 
 {% for subnet in dhcpd_subnets %}
 {% set view = unbound_views | selectattr('name', 'equalto', subnet.view) | first %}
