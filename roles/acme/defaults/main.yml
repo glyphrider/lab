@@ -1,0 +1,34 @@
+---
+# lego (DNS-01 via Cloudflare) issues one wildcard certificate for lab_domain
+# and copies it to each service listed in acme_targets.
+acme_image: docker.io/goacme/lego:v5.6.0
+
+# Issue from Let's Encrypt staging until the setup is proven, then set this
+# to false. Each server keeps its own data directory, so switching triggers a
+# fresh issuance instead of reusing the staging certificate.
+acme_staging: true
+acme_server: "{{ 'https://acme-staging-v02.api.letsencrypt.org/directory' if acme_staging else 'https://acme-v02.api.letsencrypt.org/directory' }}"
+
+# Apex first: lego names the files after the first domain.
+acme_domains:
+  - "{{ lab_domain }}"
+  - "*.{{ lab_domain }}"
+acme_key_type: EC256
+
+# Check challenge propagation against public DNS. The lab resolvers serve
+# lab_domain as a static local zone, so they never see the TXT records.
+acme_dns_resolver: 1.1.1.1:53
+
+acme_dir:      /var/lab/acme
+acme_data_dir: "{{ acme_dir }}/{{ 'staging' if acme_staging else 'production' }}"
+acme_env_file: "{{ acme_dir }}/cloudflare.env"
+acme_cert_path: "{{ acme_data_dir }}/certificates/{{ acme_domains[0] }}.crt"
+acme_key_path:  "{{ acme_data_dir }}/certificates/{{ acme_domains[0] }}.key"
+
+# Services that use the certificate. Each entry:
+#   name, cert, key  — destination paths on lab
+#   owner            — owner and group of both files
+#   key_mode         — default 0600; use 0644 when a container's non-root
+#                      user must read a key owned by someone else
+#   unit             — systemd unit restarted when the files change
+acme_targets: []

@@ -1,0 +1,31 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Copy the lab certificate to each service that uses it, and restart the
+# services whose files changed. Prints "deployed <path>" per changed file.
+set -euo pipefail
+
+cert={{ acme_cert_path }}
+key={{ acme_key_path }}
+restart=()
+
+deploy() { # src dest mode owner unit
+  if ! cmp -s "$1" "$2"; then
+    install -D -m "$3" -o "$4" -g "$4" "$1" "$2"
+    if command -v selinuxenabled >/dev/null && selinuxenabled; then
+      restorecon "$2"
+    fi
+    echo "deployed $2"
+    restart+=("$5")
+  fi
+}
+
+{% for t in acme_targets %}
+# {{ t.name }}
+deploy "$cert" {{ t.cert }} 0644 {{ t.owner }} {{ t.unit }}
+deploy "$key"  {{ t.key }} {{ t.key_mode | default('0600') }} {{ t.owner }} {{ t.unit }}
+{% endfor %}
+
+for unit in $(printf '%s\n' "${restart[@]}" | sort -u); do
+  systemctl try-restart "$unit"
+  echo "restarted $unit"
+done

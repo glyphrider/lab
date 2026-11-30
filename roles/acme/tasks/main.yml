@@ -1,0 +1,95 @@
+---
+- name: Require the Cloudflare ACME token
+  ansible.builtin.assert:
+    that: cloudflare_acme_api_token is defined
+    fail_msg: >-
+      cloudflare_acme_api_token is missing from group_vars/lab/vault.yml.
+      Get it with: terraform -chdir=terraform/dns output -raw acme_api_token
+
+- name: Create ACME directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - "{{ acme_dir }}"
+    - "{{ acme_data_dir }}"
+
+- name: Write Cloudflare token for lego
+  ansible.builtin.copy:
+    content: "CF_DNS_API_TOKEN={{ cloudflare_acme_api_token }}\n"
+    dest: "{{ acme_env_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Install ACME scripts
+  ansible.builtin.template:
+    src: "{{ item }}.sh.j2"
+    dest: /usr/local/sbin/{{ item }}
+    owner: root
+    group: root
+    mode: '0750'
+  loop:
+    - acme-renew
+    - acme-deploy
+
+- name: Install ACME renewal service and timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/{{ item.name }}
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - name: acme-renew.service
+      content: |
+        [Unit]
+        Description=Obtain or renew the lab TLS certificate
+        Wants=network-online.target
+        After=network-online.target
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/acme-renew
+    - name: acme-renew.timer
+      content: |
+        [Unit]
+        Description=Daily lab TLS certificate renewal check
+
+        [Timer]
+        OnCalendar=daily
+        RandomizedDelaySec=1h
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Enable ACME renewal timer
+  ansible.builtin.systemd:
+    name: acme-renew.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Check for an issued certificate
+  ansible.builtin.stat:
+    path: "{{ acme_cert_path }}"
+  register: acme_cert
+
+# First run, or after switching between staging and production.
+- name: Issue certificate
+  ansible.builtin.systemd:
+    name: acme-renew.service
+    state: started
+  when: not acme_cert.stat.exists
+
+- name: Deploy certificate to services
+  ansible.builtin.command: /usr/local/sbin/acme-deploy
+  register: acme_deploy
+  changed_when: acme_deploy.stdout | length > 0

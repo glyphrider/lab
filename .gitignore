@@ -8,3 +8,6 @@ terraform/**/*.tfstate.backup
 terraform/**/*.tfstate.*.backup
 terraform/**/tfplan
 terraform/**/*.tfplan
+
+# Local secrets
+CF.token

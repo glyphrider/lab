@@ -12,6 +12,8 @@
       tags: bridge-networking
     - role: podman
       tags: podman
+    - role: acme
+      tags: acme
     - role: podman-macvlan
       tags: podman-macvlan
     - role: pihole

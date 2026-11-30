@@ -20,6 +20,8 @@ Ansible automation for a home lab consisting of managed hosts:
 | nas | 192.168.1.4 | TrueNAS Scale | _(not automated)_ |
 | switch | 192.168.1.253 | Cisco Catalyst WS-C3650-48PS | Terraform, not Ansible — see `terraform/switch/README.md` |
 
+Public DNS for `westbathdigital.com` (Cloudflare) is also Terraform — see `terraform/dns/README.md`.
+
 Deep architecture (network layout, DNS split-horizon, pihole, unbound, VM provisioning, jellyfin, monitoring, gateway) lives in [`docs/architecture.md`](docs/architecture.md) rather than here, to keep this file a quick reference.
 
 ## Dev environment
@@ -50,7 +52,7 @@ ansible-playbook gateway.yml --check
 ## Secrets
 
 Secrets are managed with ansible-vault. Encrypted files:
-- `group_vars/lab/vault.yml` — contains `pihole_password`, `vm_console_password`, `grafana_admin_password`, `jellyfin_api_key`
+- `group_vars/lab/vault.yml` — contains `pihole_password`, `vm_console_password`, `grafana_admin_password`, `jellyfin_api_key`, `cloudflare_acme_api_token`
 - `group_vars/rhel/vault.yml` — contains `rhsm_username`, `rhsm_password`
 - `group_vars/pi/vault.yml` — contains `pihole_password` for pihole2
 - `roles/pihole/files/pihole.key` — TLS private key for lab pihole
@@ -62,4 +64,4 @@ Secrets are managed with ansible-vault. Encrypted files:
 To edit an encrypted file: `ansible-vault edit <file>`
 To encrypt a new file: `ansible-vault encrypt <file>`
 
-Available role tags: `system-setup`, `user-setup`, `bridge-networking`, `podman`, `podman-macvlan`, `pihole`, `nfs-media`, `va-api`, `jellyfin`, `virtualization`, `node-exporter`, `monitoring`, `unbound-container`, `rhel-vms`, `ubuntu-vms`, `unifi`, `gateway-network`, `gateway-services`, `dhcpd`, `unbound`, `rpi-network`, `rhel-setup`, `ol-setup`, `ubuntu-setup`
+Available role tags: `system-setup`, `user-setup`, `bridge-networking`, `podman`, `acme`, `podman-macvlan`, `pihole`, `nfs-media`, `va-api`, `jellyfin`, `virtualization`, `node-exporter`, `monitoring`, `unbound-container`, `rhel-vms`, `ubuntu-vms`, `unifi`, `gateway-network`, `gateway-services`, `dhcpd`, `unbound`, `rpi-network`, `rhel-setup`, `ol-setup`, `ubuntu-setup`

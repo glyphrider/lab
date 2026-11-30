@@ -31,6 +31,8 @@ Unbound on the gateway uses views to return different records per VLAN:
 
 `unbound_views`, `unbound_local_zone`, and `unbound_access_control` are defined in `group_vars/all/vars.yml` and shared between the gateway `unbound` role and the lab `unbound-container` role.
 
+`unbound_alias_zones` lists extra zones that get the same A records as `unbound_local_zone` (PTRs point only at the primary zone). It exists for moving from `marisol.home` to a real domain managed in `terraform/dns/`: hosts answer to both names until clients and certificates have moved.
+
 Each lab pihole instance uses its own VLAN's unbound interface as primary upstream and the backup unbound container (`.254`) as secondary, so DNS views work correctly on both. The pihole2 instances use the gateway unbound plus a local unbound container on the Pi (see below) — nothing on the lab host — so they keep working when lab is down. Pihole containers also set `dns:` in their compose service to the primary upstream, ensuring the gravity update check uses the correct resolver.
 
 DHCP advertises two DNS servers per subnet — primary (`.5`) on lab and secondary (`.251`) on pihole2. The lab piholes use the gateway unbound (`.1`) as primary upstream and the lab unbound container (`.254`) as secondary; pihole2 uses the gateway (`.1`) and its own local unbound.
@@ -111,9 +113,17 @@ The mounts use the NAS **IP**, not `nas.marisol.home`: marisol-view DNS is serve
 
 Each compose stack in `/var/lab/compose/` (pihole, unbound, monitoring, jellyfin) sets its own top-level `name:`, so each gets its own podman project and pod (`pod_<name>`). Without it podman-compose falls back to the directory basename, so every stack became project `compose` / `pod_compose`: at boot they raced to create the shared pod (`no pod with name or ID pod_compose found`), and one stack's `down` could remove another's freshly created containers. All volumes and networks are explicitly named or `external`, so the project name doesn't change any data or network names.
 
+## ACME certificate
+
+The `acme` role (lab only) uses lego in a container to issue one Let's Encrypt certificate for `lab_domain` and `*.lab_domain` (`home.westbathdigital.com`) with DNS-01 challenges against Cloudflare. `acme-renew.timer` runs `/usr/local/sbin/acme-renew` daily; lego v5's `run` renews only when due. The script then runs `acme-deploy`, which copies the certificate and key to every entry in `acme_targets` (`group_vars/lab/vars.yml`) whose files differ, and restarts that entry's systemd unit. A role whose certificate is in `acme_targets` skips copying its static certificate (see `roles/monitoring/tasks/main.yml`).
+
+- Propagation checks use `1.1.1.1`, because the lab resolvers serve `lab_domain` as a static local zone and never see the challenge TXT records.
+- `acme_staging` (default true) selects the Let's Encrypt staging server. Staging and production keep separate data directories under `/var/lab/acme`, so switching triggers a fresh issuance.
+- The Cloudflare token can edit every record in the zone (Cloudflare can't scope it more narrowly), so only lab holds it. pihole2 and unifi will get the certificate pushed from lab.
+
 ## CA certificate
 
-`files/marisol.crt` (playbook-level) is the shared internal CA cert. Roles reference it as `src: marisol.crt` (copy module) or `lookup('file', playbook_dir + '/files/marisol.crt')` (pihole). It is deployed to the system trust store on Fedora (`update-ca-trust`), Ubuntu (`update-ca-certificates`), and Raspberry Pi OS (`update-ca-certificates`).
+Being replaced by the ACME certificate above. `files/marisol.crt` (playbook-level) is the shared internal CA cert. Roles reference it as `src: marisol.crt` (copy module) or `lookup('file', playbook_dir + '/files/marisol.crt')` (pihole). It is deployed to the system trust store on Fedora (`update-ca-trust`), Ubuntu (`update-ca-certificates`), and Raspberry Pi OS (`update-ca-certificates`).
 
 ## Monitoring
 

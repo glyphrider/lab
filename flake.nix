@@ -26,6 +26,7 @@
             pass
             gnupg
             sshpass
+            dig
           ];
 
           shellHook = ''

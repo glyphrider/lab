@@ -1,5 +1,7 @@
 ---
 # ── Certificates ──────────────────────────────────────────────────────────────
+# Static files from roles/monitoring/files until Grafana is listed in
+# acme_targets (group_vars/lab/vars.yml); then the acme role writes them.
 
 - name: Create certificate directory
   ansible.builtin.file:
@@ -17,6 +19,7 @@
     group: "{{ ansible_user }}"
     mode: '0644'
   notify: Restart monitoring
+  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert"))
 
 - name: Deploy Grafana TLS key
   ansible.builtin.copy:
@@ -26,6 +29,7 @@
     group: "{{ ansible_user }}"
     mode: '0644'
   notify: Restart monitoring
+  when: grafana_cert_dest not in (acme_targets | default([]) | map(attribute="cert"))
 
 - name: Set SELinux file context for Grafana cert files
   community.general.sefcontext:

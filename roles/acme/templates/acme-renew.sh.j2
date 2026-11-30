@@ -1,0 +1,23 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Obtain or renew the lab certificate, then deploy it. lego v5's `run` does
+# both: it issues when no certificate exists and otherwise renews only when
+# due (ARI, or about a third of the lifetime remaining).
+set -euo pipefail
+
+podman run --rm \
+  --env-file {{ acme_env_file }} \
+  -v {{ acme_data_dir }}:/data:Z \
+  {{ acme_image }} run \
+  --path /data \
+  --server {{ acme_server }} \
+  --accept-tos \
+  --dns cloudflare \
+  --dns.resolvers {{ acme_dns_resolver }} \
+  --key-type {{ acme_key_type }} \
+  --no-random-sleep \
+{% for domain in acme_domains %}
+  -d '{{ domain }}'{{ ' \\' if not loop.last }}
+{% endfor %}
+
+exec /usr/local/sbin/acme-deploy

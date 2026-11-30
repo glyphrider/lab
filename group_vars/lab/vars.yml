@@ -1,1 +1,17 @@
 ---
+# Let's Encrypt production. Staging was used to prove the setup (2026-11-30).
+acme_staging: false
+
+# Services that use the ACME wildcard certificate (see roles/acme). Only list
+# a service while acme_staging is false: staging certificates aren't trusted
+# by browsers.
+acme_targets:
+  - name:     grafana
+    # Must match grafana_cert_dest / grafana_key_dest (roles/monitoring).
+    cert:     /var/lab/certs/grafana.crt
+    key:      /var/lab/certs/grafana.key
+    owner:    "{{ ansible_user }}"
+    key_mode: '0644'   # the grafana container user (472) reads it
+    unit:     monitoring
+
+grafana_domain: "grafana.{{ lab_domain }}"
