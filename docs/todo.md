@@ -114,3 +114,53 @@ following for `$vlan3`:
 - redirect outbound TCP and UDP port 53 to the IoT pihole
 - block port 853 (DNS over TLS)
 - optionally, block known DNS-over-HTTPS endpoints
+
+## 4. Email for westbathdigital.com via Proton Mail
+
+The domain currently says it sends and receives no mail
+(`terraform/dns/records.tf`): a null MX, `v=spf1 -all` and DMARC
+`p=reject`. Those records must change as part of setting up mail. Until
+then, any mail from the domain is rejected by design.
+
+The Proton plan already covers custom domains; this is just setup work.
+Proton's domain setup lists the exact records. Expect:
+
+- a `protonmail-verification=…` TXT record on the domain
+- MX `mail.protonmail.ch` and `mailsec.protonmail.ch`, replacing the null MX
+- SPF including `_spf.protonmail.ch`, replacing `v=spf1 -all`
+- three DKIM CNAMEs (`protonmail._domainkey` etc.)
+- DMARC: start with `p=quarantine` or `p=none` plus reporting while testing,
+  then return to `p=reject`
+
+Manage all of these in `terraform/dns` (bootstrap token as in its README).
+Only the `westbathdigital.com` apex and `_dmarc` are involved, so the
+`home.westbathdigital.com` split-horizon zone and ACME are unaffected.
+
+## 5. VPN on the gateway for the phone (marisol and management)
+
+WireGuard is in OpenBSD base (`wg(4)`, `ifconfig wgN`). Separate tunnels
+give separate access:
+
+- `wg0`: management access. Its own subnet, e.g. 10.47.11.0/24. This
+  reaches the infrastructure, so keep it to the phone's key only and
+  consider only enabling the phone profile when needed.
+- `wg1`: marisol access. Its own subnet, e.g. 10.47.12.0/24.
+
+Things to work out:
+
+- **pf:** treat each tunnel like its VLAN. wg1 may reach only what marisol
+  reaches (`$vlan2:network`, internet); wg0 may reach management. Add the
+  tunnel subnets to the cross-VLAN block rules so they can't reach each
+  other or iot/work. Pass the WireGuard UDP ports in on `egress`.
+- **DNS:** give each tunnel the matching pihole (wg0: 192.168.1.5, wg1:
+  10.47.2.5). Unbound picks views by source address, so map the tunnel
+  subnets to the right view (`unbound_views[].clients` and
+  `unbound_access_control`). Otherwise the phone gets refused or gets the
+  wrong records.
+- **Endpoint:** the phone needs the gateway's public address. If the WAN
+  IP is dynamic, a public record such as `vpn.westbathdigital.com` in
+  Cloudflare, kept current by a small DDNS job on the gateway with its own
+  narrowly scoped token. This is the first public record in the zone.
+- **Ansible:** new `hostname.wg0`/`hostname.wg1` in the gateway-network
+  role, private keys in vault, peer (phone) public keys in vars. Generate
+  the phone configs and show them as QR codes (`qrencode -t ansiutf8`).
