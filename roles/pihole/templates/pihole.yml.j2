@@ -30,6 +30,13 @@ services:
       FTLCONF_webserver_domain: '{{ instance.domain }}'
       FTLCONF_dns_upstreams: '{{ [instance.upstream, instance.upstream2 | default(none)] | select | join(";") }}'
       FTLCONF_LOCAL_IPV4: '{{ instance.ip }}'
+      # Reverse DNS comes from unbound's PTR records. Forward private-range
+      # PTR queries to it instead of answering NXDOMAIN (dnsmasq bogus-priv);
+      # unbound answers RFC 1918 reverse zones locally, so nothing leaks.
+      FTLCONF_dns_bogusPriv: 'false'
+      # Ignore the container's /etc/hosts: podman maps the host's IP to
+      # host.containers.internal there, which would win over unbound's PTR.
+      FTLCONF_misc_dnsmasq_lines: 'no-hosts'
 {% if pihole_network_type == 'bridge' %}
       FTLCONF_dns_listeningMode: 'all'
 {% endif %}
