@@ -9,12 +9,6 @@ lab_domain: home.westbathdigital.com
 
 unbound_local_zone: "{{ lab_domain }}"
 
-# Extra zones served with the same A records as unbound_local_zone, so hosts
-# still answer to their old marisol.home names. PTR records point only at
-# unbound_local_zone. Remove once nothing uses marisol.home.
-unbound_alias_zones:
-  - marisol.home
-
 unbound_access_control:
   - { subnet: 127.0.0.0/8,    action: allow }
   - { subnet: 192.168.1.0/24, action: allow }

@@ -2,8 +2,7 @@
 dhcpd_default_lease_time: 300
 dhcpd_max_lease_time:     604800
 dhcpd_domain_name:        "{{ lab_domain }}"
-# Search list for short names (option 119). marisol.home is not needed: unbound
-# serves the same records under lab_domain (unbound_alias_zones).
+# Search list for short names (option 119).
 dhcpd_domain_search:
   - "{{ lab_domain }}"
 

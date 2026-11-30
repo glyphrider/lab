@@ -31,7 +31,7 @@ Unbound on the gateway uses views to return different records per VLAN:
 
 `unbound_views`, `unbound_local_zone`, and `unbound_access_control` are defined in `group_vars/all/vars.yml` and shared between the gateway `unbound` role and the lab `unbound-container` role.
 
-`unbound_local_zone` is `lab_domain` (`home.westbathdigital.com`, public domain managed in `terraform/dns/`). `unbound_alias_zones` lists extra zones that get the same A records (PTRs point only at the primary zone); it holds the old `marisol.home` so hosts still answer to those names until nothing uses them.
+`unbound_local_zone` is `lab_domain` (`home.westbathdigital.com`, public domain managed in `terraform/dns/`).
 
 Each lab pihole instance uses its own VLAN's unbound interface as primary upstream and the backup unbound container (`.254`) as secondary, so DNS views work correctly on both. The pihole2 instances use the gateway unbound plus a local unbound container on the Pi (see below) — nothing on the lab host — so they keep working when lab is down. Pihole containers also set `dns:` in their compose service to the primary upstream, ensuring the gravity update check uses the correct resolver.
 

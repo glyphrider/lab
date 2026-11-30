@@ -25,14 +25,10 @@ server:
 {% for view in unbound_views %}
 view:
 	name: "{{ view.name }}"
-{% for zone in [unbound_local_zone] + (unbound_alias_zones | default([])) %}
-	local-zone: "{{ zone }}." static
+	local-zone: "{{ unbound_local_zone }}." static
 {% for record in view.records %}
-	local-data: "{{ record.name }}.{{ zone }}. IN A {{ record.ip }}"
-{% if zone == unbound_local_zone %}
-	local-data-ptr: "{{ record.ip }} {{ record.name }}.{{ zone }}"
-{% endif %}
-{% endfor %}
+	local-data: "{{ record.name }}.{{ unbound_local_zone }}. IN A {{ record.ip }}"
+	local-data-ptr: "{{ record.ip }} {{ record.name }}.{{ unbound_local_zone }}"
 {% endfor %}
 
 {% endfor %}

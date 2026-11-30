@@ -49,7 +49,7 @@
       server {
           listen 80;
           listen 443 ssl;
-          server_name {{ ([jellyfin_domain] + jellyfin_legacy_domains) | join(" ") }};
+          server_name {{ jellyfin_domain }};
 
           ssl_certificate     /etc/nginx/ssl/jellyfin.crt;
           ssl_certificate_key /etc/nginx/ssl/jellyfin.key;

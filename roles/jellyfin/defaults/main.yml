@@ -7,9 +7,5 @@ jellyfin_dns:             10.47.2.1
 jellyfin_tz:              America/New_York
 jellyfin_compose_path:    /var/lab/compose/jellyfin.yml
 jellyfin_domain:          "jellyfin.{{ lab_domain }}"
-# Extra nginx server_names, so clients still using the old name keep working
-# during the move off marisol.home (over HTTPS they get a name mismatch).
-jellyfin_legacy_domains:
-  - jellyfin.marisol.home
 jellyfin_cert_dir:        /var/lab/certs
 jellyfin_nginx_conf:      /var/lab/conf/jellyfin-nginx.conf
