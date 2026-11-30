@@ -27,6 +27,7 @@
             gnupg
             sshpass
             dig
+            openssl
           ];
 
           shellHook = ''

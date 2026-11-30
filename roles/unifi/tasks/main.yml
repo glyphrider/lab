@@ -1,13 +1,14 @@
 ---
 # ── CA certificate ────────────────────────────────────────────────────────────
+# Lab services now use publicly trusted Let's Encrypt certificates (roles/acme),
+# so the old marisol CA is no longer trusted here. The handler's
+# update-ca-certificates drops it from /etc/ssl/certs. Once every host has
+# run this, the task can go.
 
-- name: Install marisol CA certificate
-  ansible.builtin.copy:
-    src: marisol.crt
-    dest: /usr/local/share/ca-certificates/marisol.crt
-    owner: root
-    group: root
-    mode: '0644'
+- name: Remove marisol CA certificate
+  ansible.builtin.file:
+    path: /usr/local/share/ca-certificates/marisol.crt
+    state: absent
   notify: Update CA certificates
 
 # ── System updates ────────────────────────────────────────────────────────────
