@@ -125,13 +125,19 @@ then, any mail from the domain is rejected by design.
 The Proton plan already covers custom domains; this is just setup work.
 Proton's domain setup lists the exact records. Expect:
 
-- a `protonmail-verification=…` TXT record on the domain
+- a `protonmail-verification=…` TXT record on the domain (done:
+  `cloudflare_dns_record.protonmail_verification`)
 - MX `mail.protonmail.ch` and `mailsec.protonmail.ch`, replacing the null MX
+  (done: `cloudflare_dns_record.mx_proton`, `mx_proton_sec`)
 - SPF including `_spf.protonmail.ch`, replacing `v=spf1 -all`
+  (done: `cloudflare_dns_record.spf`)
 - three DKIM CNAMEs (`protonmail._domainkey` etc.)
-- DMARC: start with `p=quarantine` or `p=none` plus reporting while testing,
-  then return to `p=reject`
+  (done: `cloudflare_dns_record.dkim_proton`)
+- DMARC: start with `p=quarantine` or `p=none` plus reporting while testing
+  (done: `p=quarantine`). **Still open:** once sending from Proton has worked
+  for a while (mail arrives, not in spam, headers show `dmarc=pass`), set
+  `cloudflare_dns_record.dmarc` back to `p=reject`
 
 Manage all of these in `terraform/dns` (bootstrap token as in its README).
-Only the `westbathdigital.com` apex and `_dmarc` are involved, so the
+Only the `westbathdigital.com` apex, `_dmarc` and `*._domainkey` are involved, so the
 `home.westbathdigital.com` split-horizon zone and ACME are unaffected.
