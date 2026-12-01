@@ -55,9 +55,9 @@ Secrets are managed with ansible-vault. Encrypted files:
 - `group_vars/lab/vault.yml` — contains `pihole_password`, `vm_console_password`, `grafana_admin_password`, `jellyfin_api_key`, `cloudflare_acme_api_token`
 - `group_vars/rhel/vault.yml` — contains `rhsm_username`, `rhsm_password`
 - `group_vars/pi/vault.yml` — contains `pihole_password` for pihole2
-- `group_vars/gateway/vault.yml` — contains `vault_wg0_private_key`, `vault_wg1_private_key` (WireGuard)
+- `group_vars/gateway/vault.yml` — contains `vault_wg0_private_key`, `vault_wg1_private_key` (WireGuard), `vault_cloudflare_ddns_api_token` (DDNS)
 
 To edit an encrypted file: `ansible-vault edit <file>`
 To encrypt a new file: `ansible-vault encrypt <file>`
 
-Available role tags: `system-setup`, `user-setup`, `bridge-networking`, `podman`, `acme`, `acme-client`, `podman-macvlan`, `pihole`, `nfs-media`, `va-api`, `jellyfin`, `virtualization`, `node-exporter`, `monitoring`, `unbound-container`, `rhel-vms`, `ubuntu-vms`, `unifi`, `gateway-network`, `gateway-services`, `dhcpd`, `unbound`, `rpi-network`, `rhel-setup`, `ol-setup`, `ubuntu-setup`
+Available role tags: `system-setup`, `user-setup`, `bridge-networking`, `podman`, `acme`, `acme-client`, `podman-macvlan`, `pihole`, `nfs-media`, `va-api`, `jellyfin`, `virtualization`, `node-exporter`, `monitoring`, `unbound-container`, `rhel-vms`, `ubuntu-vms`, `unifi`, `gateway-network`, `gateway-services`, `dhcpd`, `unbound`, `ddns`, `rpi-network`, `rhel-setup`, `ol-setup`, `ubuntu-setup`

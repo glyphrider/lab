@@ -18,6 +18,9 @@ certificate issuance.
   can't be used to spoof email
 - **ACME API token** — `DNS Write` + `Zone Read` on this zone only, used by the
   lab's ACME client for DNS-01 challenges
+- **DDNS API token** — same permissions, used by the gateway's `ddns` role to
+  keep `vpn.<domain>` pointed at the WAN address. That A record itself is owned
+  by the DDNS job, not Terraform, so the two never fight over it
 
 The zone itself is created by Cloudflare Registrar when the domain is registered;
 Terraform only reads it (`data "cloudflare_zone"`).
@@ -51,17 +54,21 @@ terraform apply
 # Hand the ACME token to Ansible
 terraform output -raw acme_api_token   # paste into group_vars/lab/vault.yml
                                        # as cloudflare_acme_api_token
+terraform output -raw ddns_api_token   # paste into group_vars/gateway/vault.yml
+                                       # as vault_cloudflare_ddns_api_token
 ```
 
 ## State
 
 State is local (`terraform.tfstate`, gitignored), like `terraform/switch`. It
-contains the ACME token in plaintext, so treat the file as a secret. To rotate
-the token: `terraform apply -replace=cloudflare_api_token.acme`, then update the
-vault.
+contains the ACME and DDNS tokens in plaintext, so treat the file as a secret.
+To rotate a token: `terraform apply -replace=cloudflare_api_token.acme` (or
+`.ddns`), then update the vault and re-run the role that uses it.
 
-## Why the token is zone-wide
+## Why the tokens are zone-wide
 
 Cloudflare tokens can't be scoped below a whole zone, so the ACME token could
-edit any record, not just `_acme-challenge`. To limit the exposure, only one
-host (lab) holds it and issues a wildcard certificate for the other services.
+edit any record, not just `_acme-challenge`, and the DDNS token any record, not
+just `vpn`. To limit the exposure, each token lives on one host only: the ACME
+token on lab, which issues a wildcard certificate for the other services, and
+the DDNS token on the gateway.

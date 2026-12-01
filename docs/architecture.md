@@ -144,6 +144,8 @@ The `gateway-network` role syncs `/etc/hostname.*` files from `roles/gateway-net
 
 **WireGuard.** `wireguard_tunnels` (`group_vars/gateway/vars.yml`) defines remote-access tunnels, each treated like the VLAN it reaches: `wg0` → management (10.47.11.0/24, UDP 51820), `wg1` → marisol (10.47.12.0/24, UDP 51821). The role templates `/etc/hostname.wgN` (private keys from `group_vars/gateway/vault.yml`) and, when one changes, destroys and re-creates just the tunnels with `netstart` instead of rebooting. `pf.conf` passes the WireGuard ports in on `egress` and adds the tunnel subnets to the cross-network blocks; its `$wg_*_net` macros must match the tunnel addresses. Peers are listed per tunnel (one /32 each). Clients use the matching VLAN pihole for DNS; the piholes run with `dns.listeningMode: all` so they answer the tunnel subnets.
 
+**DDNS.** The `ddns` role owns the public `vpn.westbathdigital.com` A record (DNS only, TTL 300) that the WireGuard clients connect to; it is deliberately not in `terraform/dns`. `/usr/local/sbin/ddns`, run from root's crontab every 5 minutes, reads the `egress` IPv4 address, compares it with the record through the Cloudflare API, and creates or updates the record only when the address, TTL or proxy setting differ. Changes and errors are logged to syslog with tag `ddns` (`grep ddns /var/log/daemon`). The token (`vault_cloudflare_ddns_api_token`) is created in `terraform/dns` and sits in `/etc/ddns.headers` (0600) so it never appears in a process list.
+
 ## Switch
 
 `nas` (TrueNAS Scale, 192.168.1.4) is not automated at all. The switch, however, is

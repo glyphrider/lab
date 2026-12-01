@@ -12,3 +12,5 @@
       tags: dhcpd
     - role: unbound
       tags: unbound
+    - role: ddns
+      tags: ddns

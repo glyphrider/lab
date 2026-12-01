@@ -1,0 +1,39 @@
+---
+- name: Install DDNS dependencies
+  community.general.openbsd_pkg:
+    name:
+      - curl
+      - jq
+    state: present
+
+# Kept as a curl header file (-H @file) so the token never appears in argv.
+- name: Deploy Cloudflare token header
+  ansible.builtin.copy:
+    content: "Authorization: Bearer {{ ddns_api_token }}\n"
+    dest: /etc/ddns.headers
+    owner: root
+    group: wheel
+    mode: '0600'
+  no_log: true
+
+- name: Deploy DDNS script
+  ansible.builtin.template:
+    src: ddns.j2
+    dest: /usr/local/sbin/ddns
+    owner: root
+    group: wheel
+    mode: '0755'
+
+# dhcpleased has no hook scripts, so poll; the interval matches the TTL.
+# -n: mail root only if the script fails.
+- name: Schedule DDNS job
+  ansible.builtin.cron:
+    name: ddns
+    minute: "*/5"
+    job: "-n /usr/local/sbin/ddns"
+    user: root
+
+- name: Run DDNS job now
+  ansible.builtin.command: /usr/local/sbin/ddns
+  register: ddns_run
+  changed_when: ddns_run.stdout | length > 0

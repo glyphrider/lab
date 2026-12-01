@@ -1,0 +1,64 @@
+#!/bin/ksh
+# {{ ansible_managed }}
+#
+# Point {{ ddns_record }} (A) at the egress IPv4 address. Creates the record
+# if missing; updates it only when the address, TTL or proxy setting differ.
+# Changes go to syslog and stdout; errors to syslog and stderr.
+
+set -u
+
+# cron's PATH lacks /usr/local/bin, where the curl and jq packages live.
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+
+name={{ ddns_record }}
+zone={{ ddns_zone }}
+ttl={{ ddns_ttl }}
+headers=/etc/ddns.headers
+api=https://api.cloudflare.com/client/v4
+
+log() { logger -t ddns -p daemon.notice -- "$*"; print -r -- "$*"; }
+fail() { logger -t ddns -p daemon.err -- "$*"; print -ru2 -- "$*"; exit 1; }
+
+# cf METHOD PATH [JSON]: print the response, or fail with Cloudflare's errors.
+cf() {
+	typeset out
+	if [ $# -ge 3 ]; then
+		out=$(curl -sS --max-time 20 -H @"$headers" \
+		    -H 'Content-Type: application/json' -X "$1" \
+		    --data-binary "$3" "$api$2" 2>&1)
+	else
+		out=$(curl -sS --max-time 20 -H @"$headers" "$api$2" 2>&1)
+	fi || fail "$1 $2: $out"
+	print -r -- "$out" | jq -e '.success == true' >/dev/null 2>&1 ||
+	    fail "$1 $2: $(print -r -- "$out" |
+	    jq -r '[.errors[]?.message] | join("; ")' 2>/dev/null || print -r -- "$out")"
+	print -r -- "$out"
+}
+
+addr=$(ifconfig egress | awk '$1 == "inet" { print $2; exit }')
+[ -n "$addr" ] || fail "no IPv4 address on egress"
+
+resp=$(cf GET "/zones?name=$zone") || exit 1
+zone_id=$(print -r -- "$resp" | jq -r '.result[0].id // empty')
+[ -n "$zone_id" ] || fail "zone $zone not found"
+
+resp=$(cf GET "/zones/$zone_id/dns_records?type=A&name=$name") || exit 1
+count=$(print -r -- "$resp" | jq '.result | length')
+[ "$count" -le 1 ] || fail "$count A records for $name; expected at most one"
+
+record=$(print -r -- "$resp" | jq -r '.result[0] // empty |
+    "\(.id) \(.content) \(.ttl) \(.proxied)"')
+set -- $record
+id=${1:-} current=${2:-}
+[ "$record" = "$id $addr $ttl false" ] && exit 0
+
+body=$(jq -nc --arg name "$name" --arg addr "$addr" --argjson ttl "$ttl" \
+    '{type: "A", name: $name, content: $addr, ttl: $ttl, proxied: false}')
+
+if [ -z "$id" ]; then
+	cf POST "/zones/$zone_id/dns_records" "$body" >/dev/null || exit 1
+	log "created $name A $addr"
+else
+	cf PATCH "/zones/$zone_id/dns_records/$id" "$body" >/dev/null || exit 1
+	log "updated $name A ${current} -> $addr"
+fi

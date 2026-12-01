@@ -1,0 +1,9 @@
+---
+# The A record the DDNS job owns; it creates the record if missing and keeps
+# its address, TTL and proxy setting in line. Not managed in terraform/dns,
+# so the two never fight over it.
+ddns_zone:   westbathdigital.com
+ddns_record: "vpn.{{ ddns_zone }}"
+ddns_ttl:    300
+# Cloudflare token (see terraform/dns): DNS Write + Zone Read on ddns_zone.
+ddns_api_token: "{{ vault_cloudflare_ddns_api_token }}"
