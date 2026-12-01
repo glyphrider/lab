@@ -136,15 +136,33 @@ Manage all of these in `terraform/dns` (bootstrap token as in its README).
 Only the `westbathdigital.com` apex and `_dmarc` are involved, so the
 `home.westbathdigital.com` split-horizon zone and ACME are unaffected.
 
-## 5. Keep `vpn.westbathdigital.com` current (DDNS)
+## 5. Automate `vpn.westbathdigital.com` (record + dynamic DNS)
 
 The WireGuard tunnels work (see `docs/architecture.md`, Gateway). The phone
 profiles use `vpn.westbathdigital.com:51820` (management, wg0) and `:51821`
-(marisol, wg1). That A record was created by hand in the Cloudflare
-dashboard (DNS only, TTL 5 min; not in `terraform/dns`), pointing at the
-gateway's WAN address, which comes from DHCP on `igc0` and can change.
+(marisol, wg1). Today that A record was created by hand in the Cloudflare
+dashboard (DNS only, TTL 5 min, not in `terraform/dns`). It points at the
+gateway's WAN address, which comes from DHCP on `igc0` and can change; if it
+does, the phone can't connect until the record is fixed by hand.
 
-Add a small DDNS job on the gateway (cron or a `dhcpleased` hook) that
-compares the `egress` address with the record and updates it through the
-Cloudflare API when it differs. Give it its own token: DNS Edit on
-`westbathdigital.com` only, kept in `group_vars/gateway/vault.yml`.
+Two parts:
+
+1. **Own the record in automation.** Either import it into `terraform/dns`
+   (`terraform import cloudflare_dns_record.vpn <zone_id>/<record_id>`, with
+   `lifecycle { ignore_changes = [content] }` so Terraform never reverts
+   the address), or let the DDNS job below create it when missing and own
+   it outright. The second keeps one owner for the record and is simpler.
+   Pick one, so the two never fight.
+2. **Dynamic DNS on the gateway.** An Ansible-managed script in the gateway
+   roles, run from cron every few minutes (and/or a `dhcpleased` hook), that:
+   - reads the `egress` IPv4 address (`ifconfig egress`), not a "what is my
+     IP" web service;
+   - compares it with the record via the Cloudflare API, and creates or
+     updates it only when different (`proxied: false`, TTL 300);
+   - logs changes to syslog, so `/var/log/messages` shows when the WAN
+     address moved.
+
+   Give it its own Cloudflare token: Zone Read + DNS Edit on
+   `westbathdigital.com` only, no expiry, stored in
+   `group_vars/gateway/vault.yml`. OpenBSD base has `ftp(1)` for HTTPS
+   requests; `curl` and `jq` are in packages if parsing JSON gets awkward.
