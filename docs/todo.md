@@ -114,3 +114,25 @@ following for `$vlan3`:
 - redirect outbound TCP and UDP port 53 to the IoT pihole
 - block port 853 (DNS over TLS)
 - optionally, block known DNS-over-HTTPS endpoints
+
+## 4. DNSSEC: confirm the DS record is published
+
+DNSSEC was enabled on 2026-11-30 14:38 UTC (`cloudflare_zone_dnssec.this`).
+Cloudflare signs the zone, but the DS record has not yet appeared in `.com`,
+so the dashboard says "pending". Cloudflare Registrar adds the DS record
+itself; its support says to allow 48 hours.
+
+Leave DNSSEC alone until then. Turning it off and on again (including the
+dashboard's "Cancel Setup") restarts the 1-2 day scan-and-submit cycle. For
+the same reason `terraform/dns/dnssec.tf` temporarily ignores `status`, so
+`terraform apply` doesn't keep re-sending "active" while it reads "pending".
+
+After 2026-12-02 14:38 UTC, check for the DS record:
+
+    curl -s -H 'accept: application/dns-json' \
+      'https://cloudflare-dns.com/dns-query?name=westbathdigital.com&type=DS' | jq .Answer
+
+If it's there: confirm the dashboard shows DNSSEC active, remove the
+`lifecycle` block from `dnssec.tf`, check `terraform plan` shows no changes,
+and delete this item. If not, open a Cloudflare support ticket rather than
+re-enabling it.
