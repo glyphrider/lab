@@ -35,11 +35,9 @@ Background:
 - The two Echos switch between the IoT and main networks, probably because
   both Wi-Fi passwords are saved to the Amazon account ("Wi-Fi Simple
   Setup").
-- The Samsung Frame rejoined IoT without asking for the passphrase, so it
-  already had both networks saved and could fall back to marisol. To prevent
-  that, either make it forget marisol (look for "Forget" under Settings →
-  General → Network → Network Settings, or use Reset Network and rejoin only
-  IoT), or rely on the marisol password change in step 2 below.
+- The Samsung Frame had both networks saved. Marisol was removed with the
+  TV's "Forget" option on 2026-11-12, so it can no longer fall back to
+  marisol. The gateway now sees it only at 10.47.3.32 on vlan3.
 - After moving to IoT, check that the Frame's phone casting, SmartThings
   control and art uploads still work. If not, item 3 is where to add a pf rule
   allowing marisol to reach the TV.
