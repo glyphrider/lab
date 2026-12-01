@@ -12,10 +12,10 @@ resource "cloudflare_dns_record" "caa" {
   }
 }
 
-# Mail for the domain is hosted by Proton (docs/todo.md, Proton Mail):
-# inbound goes to Proton's MX hosts, SPF authorizes Proton's senders and
-# Proton signs with DKIM (records at the bottom). DMARC is p=quarantine while
-# Proton mail is being tested; move it to p=reject once delivery is proven.
+# Mail for the domain is hosted by Proton: inbound goes to Proton's MX hosts,
+# SPF authorizes Proton's senders and Proton signs with DKIM (records at the
+# bottom). DMARC p=reject tells receivers to refuse mail claiming the domain
+# that passes neither.
 resource "cloudflare_dns_record" "mx_proton" {
   zone_id  = local.zone_id
   name     = var.domain
@@ -47,12 +47,10 @@ resource "cloudflare_dns_record" "dmarc" {
   name    = "_dmarc.${var.domain}"
   type    = "TXT"
   ttl     = 1
-  content = "\"v=DMARC1; p=quarantine\""
+  content = "\"v=DMARC1; p=reject\""
 }
 
-# Proves to Proton that we own the domain (docs/todo.md, Proton Mail). It
-# changes nothing about mail delivery; the no-mail records above still apply
-# until the MX, SPF, DKIM and DMARC records for Proton replace them.
+# Proves to Proton that we own the domain. Proton rechecks it, so keep it.
 resource "cloudflare_dns_record" "protonmail_verification" {
   zone_id = local.zone_id
   name    = var.domain

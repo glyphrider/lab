@@ -15,8 +15,8 @@ certificate issuance.
 - **DNSSEC** — signed by Cloudflare; Cloudflare Registrar publishes the DS record
 - **CAA** — only Let's Encrypt may issue for the domain
 - **Mail records** — Proton Mail: MX, SPF (`include:_spf.protonmail.ch`),
-  three DKIM CNAMEs, and DMARC `p=quarantine` while testing (to become
-  `p=reject`; see docs/todo.md)
+  three DKIM CNAMEs, and DMARC `p=reject`, so nothing else can send as the
+  domain
 - **ACME API token** — `DNS Write` + `Zone Read` on this zone only, used by the
   lab's ACME client for DNS-01 challenges
 - **DDNS API token** — same permissions, used by the gateway's `ddns` role to
