@@ -136,31 +136,15 @@ Manage all of these in `terraform/dns` (bootstrap token as in its README).
 Only the `westbathdigital.com` apex and `_dmarc` are involved, so the
 `home.westbathdigital.com` split-horizon zone and ACME are unaffected.
 
-## 5. VPN on the gateway for the phone (marisol and management)
+## 5. Keep `vpn.westbathdigital.com` current (DDNS)
 
-WireGuard is in OpenBSD base (`wg(4)`, `ifconfig wgN`). Separate tunnels
-give separate access:
+The WireGuard tunnels work (see `docs/architecture.md`, Gateway). The phone
+profiles use `vpn.westbathdigital.com:51820` (management, wg0) and `:51821`
+(marisol, wg1). That A record was created by hand in the Cloudflare
+dashboard (DNS only, TTL 5 min; not in `terraform/dns`), pointing at the
+gateway's WAN address, which comes from DHCP on `igc0` and can change.
 
-- `wg0`: management access. Its own subnet, e.g. 10.47.11.0/24. This
-  reaches the infrastructure, so keep it to the phone's key only and
-  consider only enabling the phone profile when needed.
-- `wg1`: marisol access. Its own subnet, e.g. 10.47.12.0/24.
-
-Things to work out:
-
-- **pf:** treat each tunnel like its VLAN. wg1 may reach only what marisol
-  reaches (`$vlan2:network`, internet); wg0 may reach management. Add the
-  tunnel subnets to the cross-VLAN block rules so they can't reach each
-  other or iot/work. Pass the WireGuard UDP ports in on `egress`.
-- **DNS:** give each tunnel the matching pihole (wg0: 192.168.1.5, wg1:
-  10.47.2.5). Unbound picks views by source address, so map the tunnel
-  subnets to the right view (`unbound_views[].clients` and
-  `unbound_access_control`). Otherwise the phone gets refused or gets the
-  wrong records.
-- **Endpoint:** the phone needs the gateway's public address. If the WAN
-  IP is dynamic, a public record such as `vpn.westbathdigital.com` in
-  Cloudflare, kept current by a small DDNS job on the gateway with its own
-  narrowly scoped token. This is the first public record in the zone.
-- **Ansible:** new `hostname.wg0`/`hostname.wg1` in the gateway-network
-  role, private keys in vault, peer (phone) public keys in vars. Generate
-  the phone configs and show them as QR codes (`qrencode -t ansiutf8`).
+Add a small DDNS job on the gateway (cron or a `dhcpleased` hook) that
+compares the `egress` address with the record and updates it through the
+Cloudflare API when it differs. Give it its own token: DNS Edit on
+`westbathdigital.com` only, kept in `group_vars/gateway/vault.yml`.

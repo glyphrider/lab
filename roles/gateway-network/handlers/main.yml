@@ -1,4 +1,16 @@
 ---
+# Handlers run in the order listed here, so the tunnels exist before pf
+# reloads with rules that mention them.
+
+# Destroy first: netstart adds peers but never removes ones dropped from
+# the file. Briefly drops any connected tunnel.
+- name: Restart WireGuard interfaces
+  ansible.builtin.shell: |
+    for i in {{ wireguard_tunnels | default([]) | map(attribute='name') | join(' ') }}; do
+      ifconfig $i destroy 2>/dev/null || true
+    done
+    sh /etc/netstart {{ wireguard_tunnels | default([]) | map(attribute='name') | join(' ') }}
+
 - name: Reload pf
   ansible.builtin.command: pfctl -f /etc/pf.conf
 

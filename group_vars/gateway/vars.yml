@@ -1,3 +1,25 @@
 ---
 ansible_user:           ansible
 ansible_become_method:  doas
+
+# WireGuard tunnels for remote access (roles/gateway-network). Each tunnel is
+# treated like the VLAN it gives access to; pf.conf has the matching rules
+# and subnets ($wg_mgmt_net, $wg_marisol_net), so keep them in step.
+# Private keys live in vault.yml. Peers: a name, the peer's public key, and
+# its tunnel address (one /32 per device).
+wireguard_tunnels:
+  - name:        wg0
+    descr:       management
+    address:     10.47.11.1/24
+    port:        51820
+    private_key: "{{ vault_wg0_private_key }}"
+    peers:
+      - { name: pixel, public_key: "E/7VlONzAZKKxzagKUgZuk0OL78ULOrkaSPpRaaegiA=", address: 10.47.11.2/32 }
+
+  - name:        wg1
+    descr:       marisol
+    address:     10.47.12.1/24
+    port:        51821
+    private_key: "{{ vault_wg1_private_key }}"
+    peers:
+      - { name: pixel, public_key: "o0Av4fTfrjxKW5EEM8u4ySWhQl4BFO5pYXQsu/t6YX8=", address: 10.47.12.2/32 }

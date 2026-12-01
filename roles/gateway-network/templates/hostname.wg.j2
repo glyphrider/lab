@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# WireGuard: {{ item.descr }}
+description "{{ item.descr }}"
+wgkey {{ item.private_key }}
+wgport {{ item.port }}
+inet {{ item.address }}
+{% for peer in item.peers %}
+wgpeer {{ peer.public_key }} wgaip {{ peer.address }} wgdescr "{{ peer.name }}"
+{% endfor %}
+up

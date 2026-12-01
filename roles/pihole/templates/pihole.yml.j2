@@ -41,9 +41,10 @@ services:
       # whatever listens locally: the UniFi container reached its own
       # self-signed web server for trace.svc.ui.com and logged TLS errors.
       FTLCONF_dns_blocking_mode: 'NX'
-{% if pihole_network_type == 'bridge' %}
+      # Answer clients beyond directly connected subnets: bridge mode sees
+      # DNAT'd sources, and WireGuard phones arrive from the tunnel subnets
+      # (10.47.11/12.0/24). The gateway's pf decides who can reach each pihole.
       FTLCONF_dns_listeningMode: 'all'
-{% endif %}
     volumes:
 {% if pihole_tls_enabled | default(true) %}
       - '{{ pihole_cert_dest }}:/etc/pihole/tls.pem'

@@ -142,6 +142,8 @@ The monitoring stack also runs `jellyfin-exporter`: a small stdlib-only Python s
 
 The `gateway-network` role syncs `/etc/hostname.*` files from `roles/gateway-network/files/` and reboots if anything changed. `become_method` is `doas` (not sudo) for the gateway — set in `group_vars/gateway/vars.yml`.
 
+**WireGuard.** `wireguard_tunnels` (`group_vars/gateway/vars.yml`) defines remote-access tunnels, each treated like the VLAN it reaches: `wg0` → management (10.47.11.0/24, UDP 51820), `wg1` → marisol (10.47.12.0/24, UDP 51821). The role templates `/etc/hostname.wgN` (private keys from `group_vars/gateway/vault.yml`) and, when one changes, destroys and re-creates just the tunnels with `netstart` instead of rebooting. `pf.conf` passes the WireGuard ports in on `egress` and adds the tunnel subnets to the cross-network blocks; its `$wg_*_net` macros must match the tunnel addresses. Peers are listed per tunnel (one /32 each). Clients use the matching VLAN pihole for DNS; the piholes run with `dns.listeningMode: all` so they answer the tunnel subnets.
+
 ## Switch
 
 `nas` (TrueNAS Scale, 192.168.1.4) is not automated at all. The switch, however, is

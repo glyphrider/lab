@@ -24,6 +24,21 @@
   with_fileglob: "hostname.*"
   notify: Reboot gateway
 
+# WireGuard interfaces are templated (their private keys come from the vault)
+# and only restart the tunnels when they change; the other interfaces reboot.
+- name: Deploy WireGuard interfaces
+  ansible.builtin.template:
+    src: hostname.wg.j2
+    dest: /etc/hostname.{{ item.name }}
+    owner: root
+    group: wheel
+    mode: '0600'
+  loop: "{{ wireguard_tunnels | default([]) }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.descr }})"
+  diff: false  # the file holds the private key
+  notify: Restart WireGuard interfaces
+
 - name: Remove hostname.* files not managed by project
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -32,4 +47,5 @@
   when: >-
     item.path | basename not in
     (query('fileglob', role_path + '/files/hostname.*') | map('basename') | list)
+    + (wireguard_tunnels | default([]) | map(attribute='name') | map('regex_replace', '^', 'hostname.') | list)
   notify: Reboot gateway
