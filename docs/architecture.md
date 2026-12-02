@@ -3,10 +3,6 @@
 Implementation detail for the roles in this repo. See `CLAUDE.md` for the
 host list, commands, and secrets inventory.
 
-A proposed move of the lab host from Fedora to NixOS is planned in
-[`nixos-migration.md`](nixos-migration.md); until it lands, this document
-describes the current Fedora setup.
-
 ## Network layout
 
 The lab server has a layered bridge stack:
