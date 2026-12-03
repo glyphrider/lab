@@ -24,3 +24,4 @@ wireguard_tunnels:
     peers:
       - { name: pixel, public_key: "o0Av4fTfrjxKW5EEM8u4ySWhQl4BFO5pYXQsu/t6YX8=", address: 10.47.12.2/32 }
       - { name: nixie, public_key: "FJX+xVDoMV/ylEIA72RE4wZgsKrY067bYIZhXSm8cng=", address: 10.47.12.3/32 }
+      - { name: glasscpp, public_key: "Vc0r1+iGRYmdEIcwXZAd4dnopLY2K2AmXGwC8fcYXXo=", address: 10.47.12.4/32 }
