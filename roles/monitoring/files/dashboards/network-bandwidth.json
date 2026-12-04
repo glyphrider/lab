@@ -229,7 +229,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Internet: download above the zero line, upload below",
+      "title": "Internet: upload / download",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
