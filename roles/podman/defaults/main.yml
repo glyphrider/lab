@@ -1,6 +1,8 @@
 ---
 # Compose bridge networks (com.docker.network.bridge.name) to place in the
-# firewalld containers zone: jellyfin-internal and monitoring-internal.
+# firewalld containers zone: jellyfin-internal, monitoring-internal and
+# pihole-api.
 podman_firewalld_bridges:
   - jellyfin-br0
   - monitoring-br0
+  - pihole-api0

@@ -7,6 +7,11 @@ scrape_configs:
     static_configs:
       - targets: ['192.168.1.10:9100']
 
+  # OpenBSD: interface counters feed the network bandwidth dashboard.
+  - job_name: node_gateway
+    static_configs:
+      - targets: ['192.168.1.1:9100']
+
   - job_name: node_unifi
     static_configs:
       - targets: ['192.168.1.2:9100']
@@ -42,6 +47,11 @@ scrape_configs:
   - job_name: pihole_pi
     static_configs:
       - targets: ['192.168.1.251:9617']
+
+  # Per-query counts from all six piholes, by client and queried name.
+  - job_name: pihole_queries
+    static_configs:
+      - targets: ['pihole-query-exporter:9718']
 
   # The exporter caches results for 5 minutes; scraping more often just
   # returns the cached values.

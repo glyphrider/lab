@@ -3,7 +3,14 @@
 # focal) can't run modules or gather facts; they get a raw-only install.
 - name: Install node_exporter with Python modules
   ansible.builtin.include_tasks: install.yml
-  when: not (node_exporter_use_raw | default(false))
+  when:
+    - not (node_exporter_use_raw | default(false))
+    - ansible_facts['system'] | default('') != 'OpenBSD'
+
+# The gateway: from packages, managed with rcctl.
+- name: Install node_exporter on OpenBSD
+  ansible.builtin.include_tasks: openbsd.yml
+  when: ansible_facts['system'] | default('') == 'OpenBSD'
 
 - name: Install node_exporter with raw commands
   ansible.builtin.include_tasks: raw.yml

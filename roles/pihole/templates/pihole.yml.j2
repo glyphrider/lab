@@ -10,6 +10,10 @@ services:
     networks:
       {{ instance.network }}:
         ipv4_address: {{ instance.ip }}
+{% if pihole_api_network is defined and instance.api_ip is defined %}
+      {{ pihole_api_network.name }}:
+        ipv4_address: {{ instance.api_ip }}
+{% endif %}
     dns:
       - {{ instance.upstream }}
 {% else %}
@@ -94,9 +98,13 @@ volumes:
     name: {{ instance.name }}-etc
 {% endfor %}
 
-{% if pihole_instances | selectattr('network', 'defined') | list %}
+{% set _networks = pihole_instances | selectattr('network', 'defined') | map(attribute='network') | unique | list %}
+{% if pihole_api_network is defined and pihole_instances | selectattr('api_ip', 'defined') | list %}
+{%   set _networks = _networks + [pihole_api_network.name] %}
+{% endif %}
+{% if _networks %}
 networks:
-{% for network in pihole_instances | map(attribute='network') | unique %}
+{% for network in _networks %}
   {{ network }}:
     external: true
 {% endfor %}

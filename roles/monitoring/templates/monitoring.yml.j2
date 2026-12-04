@@ -65,6 +65,24 @@ services:
       PORT: '9617'
     restart: unless-stopped
 
+  # Per-query counts from all six piholes (see pihole_query_exporter.py).
+  pihole-query-exporter:
+    container_name: pihole-query-exporter
+    image: docker.io/library/python:3-alpine
+    networks:
+      - monitoring-internal
+      - {{ pihole_api_network.name }}
+    environment:
+      PIHOLE_TARGETS: '{{ pihole_query_exporter_targets | to_json }}'
+      PIHOLE_PASSWORD_LAB: '{{ pihole_password }}'
+      PIHOLE_PASSWORD_PI: '{{ hostvars[groups["pi"][0]]["pihole_password"] }}'
+      LOCAL_DOMAIN: '{{ lab_domain }}'
+      PORT: '9718'
+    volumes:
+      - '{{ pihole_query_exporter_script }}:/pihole_query_exporter.py:ro'
+    command: ["python", "-u", "/pihole_query_exporter.py"]
+    restart: unless-stopped
+
   jellyfin-exporter:
     container_name: jellyfin-exporter
     image: docker.io/library/python:3-alpine
@@ -87,6 +105,9 @@ volumes:
 
 networks:
   lab-management0-macvlan:
+    external: true
+  # Internal network shared with the lab piholes; created by roles/pihole.
+  {{ pihole_api_network.name }}:
     external: true
   # Private network for the exporters: only Prometheus scrapes them, so they
   # get no LAN address. Outbound traffic (to pihole, jellyfin) is NATed

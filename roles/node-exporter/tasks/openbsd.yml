@@ -1,0 +1,38 @@
+---
+# OpenBSD (gateway): node_exporter comes from packages, and runs from its
+# rc.d script as _nodeexporter. It listens only on the management address;
+# pf passes management (and wg0) to the gateway and blocks the other VLANs.
+
+- name: Install node_exporter package
+  community.general.openbsd_pkg:
+    name: node_exporter
+    state: present
+  register: _pkg
+
+# In check mode a fresh install doesn't happen, so there's no rc.d script for
+# the steps below to manage; the package task reporting "changed" says enough.
+- name: Configure and start node_exporter
+  when: not (ansible_check_mode and _pkg.changed)
+  block:
+
+    # rcctl only sets flags on an enabled service.
+    - name: Enable node_exporter
+      ansible.builtin.service:
+        name: node_exporter
+        enabled: true
+
+    - name: Read node_exporter flags
+      ansible.builtin.command: rcctl get node_exporter flags
+      register: _flags
+      changed_when: false
+      check_mode: false  # read-only
+
+    - name: Set node_exporter flags
+      ansible.builtin.command: rcctl set node_exporter flags {{ node_exporter_openbsd_flags }}
+      when: _flags.stdout != node_exporter_openbsd_flags
+      notify: Restart node_exporter (OpenBSD)
+
+    - name: Start node_exporter
+      ansible.builtin.service:
+        name: node_exporter
+        state: started

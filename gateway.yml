@@ -14,3 +14,5 @@
       tags: unbound
     - role: ddns
       tags: ddns
+    - role: node-exporter
+      tags: node-exporter

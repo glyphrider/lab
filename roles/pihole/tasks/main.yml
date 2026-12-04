@@ -29,6 +29,23 @@
     - pihole_tls_enabled | default(true)
     - ansible_facts['selinux']['status'] == 'enabled'
 
+# ── API network ───────────────────────────────────────────────────────────────
+# Internal (no route out) bridge for the pihole query exporter; see
+# pihole_api_network in group_vars/lab/vars.yml. Created outside compose so
+# neither stack's `down` removes it from under the other.
+
+- name: Create pihole API network
+  ansible.builtin.command:
+    cmd: >
+      podman network create --internal --disable-dns
+      --subnet {{ pihole_api_network.subnet }}
+      --interface-name {{ pihole_api_network.interface }}
+      {{ pihole_api_network.name }}
+  register: _api_net
+  changed_when: _api_net.rc == 0
+  failed_when: _api_net.rc != 0 and 'already exists' not in _api_net.stderr
+  when: pihole_api_network is defined
+
 # ── Compose file ──────────────────────────────────────────────────────────────
 
 - name: Create compose directory

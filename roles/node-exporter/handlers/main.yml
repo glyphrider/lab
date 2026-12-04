@@ -4,3 +4,8 @@
     name: node_exporter
     state: restarted
     daemon_reload: true
+
+- name: Restart node_exporter (OpenBSD)
+  ansible.builtin.service:
+    name: node_exporter
+    state: restarted

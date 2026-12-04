@@ -12,6 +12,7 @@ pihole_instances:
     upstream:  192.168.1.1
     upstream2: 192.168.1.254
     network:   lab-management0-macvlan
+    api_ip:    172.16.3.11
     mcs:       c101,c201
     hostname:  "pihole.{{ lab_domain }}"
     domain:    "pihole.{{ lab_domain }}"
@@ -21,6 +22,7 @@ pihole_instances:
     upstream:  10.47.2.1
     upstream2: 10.47.2.254
     network:   lab-marisol0-macvlan
+    api_ip:    172.16.3.12
     mcs:       c102,c202
     hostname:  "pihole-marisol.{{ lab_domain }}"
     domain:    "pihole.{{ lab_domain }}"
@@ -30,6 +32,7 @@ pihole_instances:
     upstream:  10.47.3.1
     upstream2: 10.47.3.254
     network:   lab-iot0-macvlan
+    api_ip:    172.16.3.13
     mcs:       c103,c203
     hostname:  "pihole-iot.{{ lab_domain }}"
     domain:    "pihole.{{ lab_domain }}"

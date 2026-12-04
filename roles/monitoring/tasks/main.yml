@@ -172,6 +172,37 @@
   changed_when: false
   when: ansible_facts['selinux']['status'] == 'enabled'
 
+# ── Pihole query exporter ──────────────────────────────────────────────────────
+
+- name: Create pihole query exporter directory
+  ansible.builtin.file:
+    path: "{{ pihole_query_exporter_script | dirname }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Deploy pihole query exporter script
+  ansible.builtin.copy:
+    src: pihole_query_exporter.py
+    dest: "{{ pihole_query_exporter_script }}"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0644'
+  notify: Restart monitoring
+
+- name: Set SELinux file context for pihole query exporter
+  community.general.sefcontext:
+    target: "{{ pihole_query_exporter_script | dirname }}(/.*)?"
+    setype: container_file_t
+    state: present
+  when: ansible_facts['selinux']['status'] == 'enabled'
+
+- name: Apply SELinux file context to pihole query exporter
+  ansible.builtin.command: restorecon -Rv {{ pihole_query_exporter_script | dirname }}
+  changed_when: false
+  when: ansible_facts['selinux']['status'] == 'enabled'
+
 # ── Compose file ───────────────────────────────────────────────────────────────
 
 - name: Create compose directory
@@ -189,6 +220,7 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
     mode: '0644'
+  diff: false  # holds the Grafana and pihole web passwords
   register: r_compose
 
 # ── Systemd service ────────────────────────────────────────────────────────────

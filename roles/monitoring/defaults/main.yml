@@ -20,6 +20,22 @@ pihole_management_ip:     192.168.1.5
 grafana_dashboards_provisioning_dir: /var/lab/conf/grafana/provisioning/dashboards
 grafana_dashboards_dir:              /var/lab/conf/grafana/dashboards
 
+# Per-query pihole exporter: polls every pihole instance's /api/queries and
+# counts queries by client and queried name. Lab's piholes are reached on
+# pihole_api_network (group_vars/lab/vars.yml); pihole2's on its VLAN IPs,
+# NATed out of monitoring-internal. `password_env` names the exporter
+# environment variable holding that pihole's web password (set in
+# templates/monitoring.yml.j2: lab's pihole_password and pihole2's, from
+# group_vars/pi/vault.yml).
+pihole_query_exporter_script: /var/lab/conf/pihole-query-exporter/pihole_query_exporter.py
+pihole_query_exporter_targets:
+  - { server: lab, vlan: management, url: "http://172.16.3.11",   password_env: PIHOLE_PASSWORD_LAB }
+  - { server: lab, vlan: marisol,    url: "http://172.16.3.12",   password_env: PIHOLE_PASSWORD_LAB }
+  - { server: lab, vlan: iot,        url: "http://172.16.3.13",   password_env: PIHOLE_PASSWORD_LAB }
+  - { server: pi,  vlan: management, url: "http://192.168.1.251", password_env: PIHOLE_PASSWORD_PI  }
+  - { server: pi,  vlan: marisol,    url: "http://10.47.2.251",   password_env: PIHOLE_PASSWORD_PI  }
+  - { server: pi,  vlan: iot,        url: "http://10.47.3.251",   password_env: PIHOLE_PASSWORD_PI  }
+
 # Jellyfin library exporter. jellyfin_api_key lives in group_vars/lab/vault.yml
 # (create it in Jellyfin: Dashboard → API Keys).
 jellyfin_exporter_script: /var/lab/conf/jellyfin-exporter/jellyfin_exporter.py

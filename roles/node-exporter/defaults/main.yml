@@ -1,2 +1,5 @@
 ---
 node_exporter_version: 1.8.2
+
+# OpenBSD installs the packaged version (node_exporter_version doesn't apply).
+node_exporter_openbsd_flags: "--web.listen-address={{ ansible_host }}:9100"

@@ -29,6 +29,15 @@ acme_targets:
     owner:    "{{ ansible_user }}"
     unit:     pihole
 
+# Internal-only bridge joined by the lab pihole containers (each at its
+# instance's api_ip, roles/pihole/defaults) and the pihole query exporter
+# (roles/monitoring). The host can't reach its own macvlan containers on
+# VLANs 2 and 3, so this is how the exporter reaches their web API.
+pihole_api_network:
+  name:      pihole-api
+  subnet:    172.16.3.0/24
+  interface: pihole-api0
+
 # Share the certificate with other hosts (pihole2), which fetch it over SSH
 # (roles/acme-client).
 acme_export: true
