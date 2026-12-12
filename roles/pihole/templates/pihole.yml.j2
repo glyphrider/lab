@@ -49,6 +49,10 @@ services:
       # DNAT'd sources, and WireGuard phones arrive from the tunnel subnets
       # (10.47.11/12.0/24). The gateway's pf decides who can reach each pihole.
       FTLCONF_dns_listeningMode: 'all'
+      # No per-client rate limit (default 1000 queries/60s). Only internal
+      # clients can reach the piholes, and bursts such as a from-source NixOS
+      # rebuild tripped it and made lookups on that host fail.
+      FTLCONF_dns_rateLimit_count: '0'
     volumes:
 {% if pihole_tls_enabled | default(true) %}
       - '{{ pihole_cert_dest }}:/etc/pihole/tls.pem'
