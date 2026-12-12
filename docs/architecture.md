@@ -31,7 +31,7 @@ Unbound on the gateway uses views to return different records per VLAN:
 
 Each lab pihole instance uses its own VLAN's unbound interface as primary upstream and the backup unbound container (`.254`) as secondary, so DNS views work correctly on both. The pihole2 instances use the gateway unbound plus a local unbound container on the Pi (see below) — nothing on the lab host — so they keep working when lab is down. Pihole containers also set `dns:` in their compose service to the primary upstream, ensuring the gravity update check uses the correct resolver.
 
-DHCP advertises two DNS servers per subnet — primary (`.5`) on lab and secondary (`.251`) on pihole2. The lab piholes use the gateway unbound (`.1`) as primary upstream and the lab unbound container (`.254`) as secondary; pihole2 uses the gateway (`.1`) and its own local unbound.
+DHCP advertises two DNS servers per subnet — primary (`.5`) on lab and secondary (`.251`) on pihole2. The lab piholes use the gateway unbound (`.1`) as primary upstream and the lab unbound container (`.254`) as secondary; pihole2 uses the gateway (`.1`) and its own local unbound. The piholes run dnsmasq with `strict-order`, so the backup unbound is used only when the gateway doesn't answer. Without it dnsmasq favours whichever upstream answers fastest, and the backup containers' instant cached SERVFAILs won that race: a VLAN's queries moved to the backup for minutes at a time, and several percent failed (SERVFAIL rates of 2–15% against 0.1–0.2% for the gateway when the lab piholes forwarded to it). The unbound containers set `log-servfail: yes`, so `podman logs unbound` shows the reason for each SERVFAIL, and `do-ip6: no`, since they have no IPv6 route.
 
 ## Pihole
 

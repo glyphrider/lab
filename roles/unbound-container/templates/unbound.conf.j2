@@ -21,6 +21,13 @@ server:
 	hide-identity: yes
 	hide-version: yes
 
+	# The containers have no IPv6 route; don't try IPv6 nameservers.
+	do-ip6: no
+	# Log why each SERVFAIL happened (to stderr, so `podman logs unbound`).
+	# These containers returned intermittent bursts of SERVFAILs that the
+	# gateway unbound didn't, and the default verbosity logged nothing.
+	log-servfail: yes
+
 
 {% for view in unbound_views %}
 view:

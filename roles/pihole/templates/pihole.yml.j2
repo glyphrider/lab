@@ -39,7 +39,13 @@ services:
       FTLCONF_dns_bogusPriv: 'false'
       # Ignore the container's /etc/hosts: podman maps the host's IP to
       # host.containers.internal there, which would win over unbound's PTR.
-      FTLCONF_misc_dnsmasq_lines: 'no-hosts'
+      # strict-order: always ask the first upstream (gateway unbound) and use
+      # the second only when it doesn't answer. Without it dnsmasq sends to
+      # whichever upstream answers fastest, and the backup unbound's instant
+      # (cached) SERVFAILs won that race, so it took a VLAN's queries for
+      # minutes at a time while failing several percent of them.
+      # Values are separated with ';'.
+      FTLCONF_misc_dnsmasq_lines: 'no-hosts;strict-order'
       # Answer blocked names with NXDOMAIN ('NX'), not the default 0.0.0.0
       # ('NULL'). Clients connect to 0.0.0.0 as if it were themselves and hit
       # whatever listens locally: the UniFi container reached its own
