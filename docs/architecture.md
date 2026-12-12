@@ -56,6 +56,8 @@ The `unbound-container` role runs a custom Alpine+unbound container on the lab h
 
 The container uses the same split-horizon view config as the gateway (shared via `group_vars/all/vars.yml`). The image is built locally from `roles/unbound-container/files/Containerfile` using Alpine + unbound + bind-tools. DNSSEC validation is disabled in the container (no `auto-trust-anchor-file`) — the gateway handles that.
 
+**One default route.** Podman gives the container a default route on every network it joins (three on each host). With several, Linux moves outbound traffic between them, and on lab a recursive query that left through the marisol or IoT VLAN with the wrong source was dropped by the gateway's antispoof: the lab container lost queries the gateway and the Pi container answered, and failed its `cloudflare.com` healthcheck each time the record expired. The image's entrypoint (`files/entrypoint.sh`, run with `NET_ADMIN`) deletes every default route except `unbound_container_default_gateway` (`192.168.1.1` on lab, `10.89.1.1` on the Pi) and exits if that one is missing. Clients on each VLAN are still answered over that VLAN's connected route.
+
 ## VM provisioning flow
 
 All KVM VMs (unifi, RHEL/OL, Ubuntu) are created by Terraform, but Terraform is never run by hand: Ansible drives it. The `virtualization`, `rhel-vms` and `ubuntu-vms` roles are tasks in the `hosts: lab` play, so every step below executes **on the lab server**, not on the controller.

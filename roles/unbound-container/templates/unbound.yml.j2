@@ -12,6 +12,12 @@ services:
       {{ instance.network }}:
         ipv4_address: {{ instance.ip }}
 {% endfor %}
+    # The entrypoint drops every default route except the one via
+    # DEFAULT_GW (needs NET_ADMIN); see files/entrypoint.sh.
+    environment:
+      DEFAULT_GW: '{{ unbound_container_default_gateway }}'
+    cap_add:
+      - NET_ADMIN
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "dig", "@127.0.0.1", "cloudflare.com", "+short", "+time=3", "+tries=1"]

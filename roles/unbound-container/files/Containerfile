@@ -2,6 +2,10 @@ FROM docker.io/library/alpine
 
 RUN apk add --no-cache unbound bind-tools
 
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 0755 /usr/local/bin/entrypoint.sh
+
 VOLUME /etc/unbound
 
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["unbound", "-d", "-c", "/etc/unbound/unbound.conf"]

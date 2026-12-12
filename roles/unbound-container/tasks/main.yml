@@ -26,13 +26,16 @@
 
 # ── Image build ────────────────────────────────────────────────────────────────
 
-- name: Copy Containerfile to build directory
+- name: Copy image build files to build directory
   ansible.builtin.copy:
-    src: Containerfile
-    dest: "{{ unbound_container_conf_dir }}/Containerfile"
+    src: "{{ item }}"
+    dest: "{{ unbound_container_conf_dir }}/{{ item }}"
     owner: root
     group: root
     mode: '0644'
+  loop:
+    - Containerfile
+    - entrypoint.sh
   register: r_containerfile
 
 - name: Check if unbound image exists

@@ -3,6 +3,10 @@ unbound_container_compose_path: /var/lab/compose/unbound.yml
 unbound_container_conf_dir:     /var/lab/unbound
 unbound_container_compose_bin:  /usr/bin/podman-compose
 
+# The only default route kept in the container, so all recursion leaves by
+# one path: here the management VLAN (source 192.168.1.254) via the gateway.
+unbound_container_default_gateway: 192.168.1.1
+
 unbound_container_instances:
   - network: lab-management0-macvlan
     ip:      192.168.1.254

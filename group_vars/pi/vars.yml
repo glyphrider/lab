@@ -19,6 +19,9 @@ unbound_container_instances:
   - { network: pi-management-dns, ip: 10.89.1.2, subnet: 10.89.1.0/24, view: management }
   - { network: pi-marisol-dns,    ip: 10.89.2.2, subnet: 10.89.2.0/24, view: marisol    }
   - { network: pi-iot-dns,        ip: 10.89.3.2, subnet: 10.89.3.0/24, view: iot        }
+# Keep one default route in the container (the bridges all NAT out through
+# the Pi, so this is for consistency rather than correctness).
+unbound_container_default_gateway: 10.89.1.1
 
 pihole_instances:
   - name:      pihole-management
