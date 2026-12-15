@@ -42,11 +42,24 @@ Restrict **Zone Resources** to the one zone. If `apply` returns a 403 on any
 resource, the dashboard's permission names may have shifted; add the missing
 one rather than widening the scope to all zones.
 
+The token already exists, named **`terraform-bootstrap`**. If you don't have
+its value, roll it rather than creating a new one: **My Profile → API Tokens →
+`terraform-bootstrap` → Roll**. Rolling issues a new value with the same
+permissions and invalidates the old one. Use it as `CLOUDFLARE_API_TOKEN`,
+together with `AWS_PROFILE=terraform` for the S3 state:
+
+```bash
+export CLOUDFLARE_API_TOKEN=...   # the rolled terraform-bootstrap value
+export AWS_PROFILE=terraform
+terraform plan
+```
+
 ## Usage
 
 ```bash
 cd terraform/dns
 export CLOUDFLARE_API_TOKEN=...   # bootstrap token
+export AWS_PROFILE=terraform      # S3 state backend (or admin)
 echo 'domain = "example.net"' > terraform.tfvars
 terraform init
 terraform plan
@@ -61,8 +74,15 @@ terraform output -raw ddns_api_token   # paste into group_vars/gateway/vault.yml
 
 ## State
 
-State is local (`terraform.tfstate`, gitignored), like `terraform/switch`. It
-contains the ACME and DDNS tokens in plaintext, so treat the file as a secret.
+State is in the shared S3 bucket, at `lab/dns/terraform.tfstate` in
+`terraform-state-475727583260` (encrypted, with S3 lockfile locking); run
+Terraform with `AWS_PROFILE=terraform` or `admin`. The original local state was
+lost, and everything was re-imported on 2026-12-12. Cloudflare never returns a
+token's value, so the imported tokens have none in state and the
+`acme_api_token` and `ddns_api_token` outputs are empty until a token is
+rotated; the working values are in the lab and gateway vaults. A token created
+or rotated by Terraform does have its value in state, so treat the state as a
+secret.
 To rotate a token: `terraform apply -replace=cloudflare_api_token.acme` (or
 `.ddns`), then update the vault and re-run the role that uses it.
 

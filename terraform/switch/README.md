@@ -216,6 +216,7 @@ set the password without echoing it, so it stays out of shell history:
 ```bash
 cd terraform/switch
 read -rs TF_VAR_switch_password; export TF_VAR_switch_password
+export AWS_PROFILE=terraform   # S3 state backend (or admin)
 terraform init
 terraform plan
 terraform apply
@@ -223,8 +224,10 @@ terraform apply
 
 ## State
 
-Terraform state is local (`terraform.tfstate`). Not committed to git — state files,
-backups and saved plans (`tfplan`, which embeds the switch password) are in `.gitignore`.
+Terraform state is in the shared S3 bucket, at `lab/switch/terraform.tfstate` in
+`terraform-state-475727583260`; run Terraform with `AWS_PROFILE=terraform` or
+`admin`. It has not been rebuilt since the local state was lost (see below). Local
+state files, backups and saved plans (`tfplan`, which embeds the switch password) are in `.gitignore`.
 
 ### Rebuilding state after loss
 
